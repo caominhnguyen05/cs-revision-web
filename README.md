@@ -48,7 +48,7 @@ You need JDK 21. Maven comes with the project. In `backend/`, create `.env` usin
 
 On Windows, use `.\mvnw.cmd`. If another Java version is the default, set `JAVA_HOME` to JDK 21 first.
 
-The tests use the same local database as the end-to-end tests. Set `TEST_JDBC_URL`, `TEST_JDBC_USERNAME` and `TEST_JDBC_PASSWORD` to use another one. They refuse to run against a remote database. The migration tests create and delete their own databases on the same server, so the user needs permission to create databases.
+The tests use the same local database as the end-to-end tests. Set `TEST_JDBC_URL`, `TEST_JDBC_USERNAME` and `TEST_JDBC_PASSWORD` to use another one. They refuse to run against a remote database. The migration tests create and delete their own databases on the same server, so the user needs permission to create databases and roles.
 
 ## Scripts
 
@@ -85,6 +85,7 @@ The default connection is `postgresql://postgres:postgres@127.0.0.1:5432/cs_revi
 
 - [Architecture](docs/architecture.md)
 - [Database migrations](docs/database-migrations.md)
+- [Deployment](docs/deployment.md)
 - [Architecture decision records](docs/adr/)
 - [Feature specs](docs/specs/)
 - [Implementation plans](docs/plans/)

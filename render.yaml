@@ -1,0 +1,26 @@
+# The Spring Boot API on Render. docs/deployment.md explains the first setup.
+# Reference: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: cs-revision-api
+    runtime: docker
+    rootDir: backend # changes outside this folder do not deploy the API
+    region: frankfurt # near Vercel (fra1) and Neon; cannot be changed later
+    plan: free # change to 0.5c-512mb before the live site depends on the API
+    branch: main
+    autoDeployTrigger: checksPass
+    # Does not use the database, so a database outage does not cause restarts.
+    healthCheckPath: /actuator/health/liveness
+    envVars:
+      - key: PORT
+        value: 10000
+      # Must equal BETTER_AUTH_URL in Vercel exactly.
+      - key: AUTH_URL
+        value: https://cs-revision.vercel.app
+      - key: SPRING_DATASOURCE_USERNAME
+        value: cs_revision_api
+      # Render asks for these two when it creates the service.
+      - key: SPRING_DATASOURCE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
