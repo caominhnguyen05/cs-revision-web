@@ -1,5 +1,17 @@
 import papersData from "./papers-data";
 
+export type Program = "a-level" | "igcse";
+
+export const isProgram = (value: string): value is Program =>
+  value === "a-level" || value === "igcse";
+
+const knownPaperIds = new Set(
+  papersData.papers.map((p) => p.qp.replace(".pdf", ""))
+);
+
+export const isKnownPaperId = (value: unknown): value is string =>
+  typeof value === "string" && knownPaperIds.has(value);
+
 export const parseFileName = (filename: string) => {
   const parts = filename.split("_");
   if (parts.length < 3) return null;

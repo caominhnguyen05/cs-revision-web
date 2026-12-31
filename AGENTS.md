@@ -23,7 +23,7 @@ The target is a feature-based `src/` layout ([ADR 0001](docs/adr/0001-feature-ba
 - Components are Server Components unless they need state, effects or browser APIs
 - Server actions are public endpoints: check the session and validate every input
 - Never pass the whole session object to a Client Component; pass only the fields it shows
-- Use one shared Prisma client. Do not add another `new PrismaClient()`
+- Import the shared Prisma client from `lib/prisma.ts`. Do not add another `new PrismaClient()`
 - Reuse `components/ui/` before writing a new primitive
 
 ## Database
@@ -35,6 +35,7 @@ The target is a feature-based `src/` layout ([ADR 0001](docs/adr/0001-feature-ba
 ## Security
 
 - Never commit, print or log secrets or `.env` contents
+- Sign in, sign up and sign out through `lib/auth-client.ts`. Calling `auth.api` for these from a server action skips rate limiting
 - Keep OAuth account linking checks enabled
 - Ask before adding a dependency
 

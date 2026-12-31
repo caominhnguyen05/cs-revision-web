@@ -11,8 +11,9 @@ import {
   SidebarFooter,
   SidebarRail,
 } from "@/components/ui/sidebar";
-import { signOut } from "@/lib/actions/auth-actions";
-import { auth } from "@/lib/auth";
+import { authClient } from "@/lib/auth-client";
+import { toast } from "sonner";
+import type { ProfileUser } from "./types";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -25,9 +26,6 @@ import { BookOpenCheck, ChevronsUpDown, Settings, LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { navigationData } from "../data/profile-navigation";
 
-type Session = typeof auth.$Infer.Session;
-type UserData = Session["user"];
-
 export default function ProfileSidebar({
   activeTab,
   setActiveTab,
@@ -36,13 +34,18 @@ export default function ProfileSidebar({
 }: React.ComponentProps<typeof Sidebar> & {
   activeTab: string;
   setActiveTab: (tab: string) => void;
-  user: UserData;
+  user: ProfileUser;
 }) {
   const router = useRouter();
 
   const handleSignOut = async () => {
-    await signOut();
+    const { error } = await authClient.signOut();
+    if (error) {
+      toast.error("Could not sign out. Please try again.");
+      return;
+    }
     router.push("/auth");
+    router.refresh();
   };
 
   return (

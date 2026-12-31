@@ -25,7 +25,7 @@ export default async function RootLayout({
   return (
     <html lang="en">
       <body className={inter.className}>
-        <Navbar session={session} />
+        <Navbar isSignedIn={session !== null} />
         <main>{children}</main>
         <Toaster position="top-center" richColors />
       </body>

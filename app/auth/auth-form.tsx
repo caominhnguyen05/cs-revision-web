@@ -14,10 +14,23 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Loader2, AlertCircle } from "lucide-react";
-import { signIn, signInSocial, signUp } from "@/lib/actions/auth-actions";
+import { authClient } from "@/lib/auth-client";
 import GoogleButton from "@/components/google-button";
 import GitHubButton from "@/components/github-button";
 import { Divider } from "@/components/auth/divider";
+
+const CONNECTION_ERROR =
+  "Could not reach the server. Check your connection and try again.";
+
+const getAuthErrorMessage = (error: { status: number; message?: string }) => {
+  if (error.status === 429) {
+    return "Too many attempts. Please wait a minute and try again.";
+  }
+  if (error.status >= 500 || !error.message) {
+    return "Something went wrong. Please try again.";
+  }
+  return error.message;
+};
 
 export default function AuthenticationForm() {
   const [isSignIn, setIsSignIn] = useState(true);
@@ -33,17 +46,14 @@ export default function AuthenticationForm() {
     setError("");
 
     try {
-      const result = await signInSocial(provider);
-      if (result.url) {
-        // Redirect on client side
-        window.location.href = result.url;
-      }
-    } catch (err) {
-      setError(
-        `Error authenticating with ${provider}: ${
-          err instanceof Error ? err.message : "Unknown error"
-        }`
-      );
+      // On success the browser is redirected to the provider.
+      const { error } = await authClient.signIn.social({
+        provider,
+        callbackURL: "/",
+      });
+      if (error) setError(getAuthErrorMessage(error));
+    } catch {
+      setError(CONNECTION_ERROR);
     } finally {
       setIsLoading(false);
     }
@@ -55,29 +65,18 @@ export default function AuthenticationForm() {
     setError("");
 
     try {
-      if (isSignIn) {
-        const result = await signIn(email, password);
-        if (!result.user) {
-          setError("Invalid email or password.");
-        } else {
-          router.replace("/");
-          router.refresh();
-        }
-      } else {
-        const result = await signUp(email, password, name);
-        if (!result.user) {
-          setError("Failed to create account.");
-        } else {
-          router.replace("/");
-          router.refresh();
-        }
+      const { error } = isSignIn
+        ? await authClient.signIn.email({ email, password })
+        : await authClient.signUp.email({ email, password, name });
+
+      if (error) {
+        setError(getAuthErrorMessage(error));
+        return;
       }
-    } catch (err) {
-      setError(
-        `Authentication error: ${
-          err instanceof Error ? err.message : "Unknown error"
-        }`
-      );
+      router.replace("/");
+      router.refresh();
+    } catch {
+      setError(CONNECTION_ERROR);
     } finally {
       setIsLoading(false);
     }
