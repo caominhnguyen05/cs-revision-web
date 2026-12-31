@@ -5,12 +5,17 @@ import {
   getAvailableSeries,
   getPapersForSeries,
   isProgram,
+  paperFiles,
   parseFileName,
 } from "@/lib/paper-utils";
+import { getPaperCatalogue } from "@/lib/paper-catalogue";
 import { getPaperLists } from "@/lib/progress";
 import { getSession } from "@/lib/session";
 import type { PaperItem } from "./paper-card";
 import PastPapersView from "./past-papers-view";
+
+const getProgress = async () =>
+  (await getSession()) ? getPaperLists() : null;
 
 export default async function Page({
   params,
@@ -22,16 +27,19 @@ export default async function Page({
   const [{ program }, { series }] = await Promise.all([params, searchParams]);
   if (!isProgram(program)) notFound();
 
-  const seriesList = getAvailableSeries(program);
+  const [catalogue, progress] = await Promise.all([
+    getPaperCatalogue(program),
+    getProgress(),
+  ]);
+  const seriesList = getAvailableSeries(catalogue);
   const activeSeries =
     seriesList.find(({ slug }) => slug === series) ?? seriesList[0];
 
-  const session = await getSession();
-  const progress = session ? await getPaperLists(session.user.id) : null;
+  if (!activeSeries) throw new Error(`No ${program} papers in the catalogue`);
 
-  const papers = getPapersForSeries(program, activeSeries.slug).map(
-    ({ qp, ms }): PaperItem => {
-      const id = qp.replace(".pdf", "");
+  const papers = getPapersForSeries(catalogue, activeSeries.slug).map(
+    ({ id }): PaperItem => {
+      const { qp, ms } = paperFiles(id);
       const parsed = parseFileName(qp);
       return {
         id,

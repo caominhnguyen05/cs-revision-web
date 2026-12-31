@@ -1,69 +1,34 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { auth } from "../auth";
-import { isKnownPaperId } from "../paper-utils";
+import { isPaperId } from "../paper-utils";
 import * as progress from "../progress";
-import { headers } from "next/headers";
 
-const requireUserId = async () => {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-  if (!session?.user) {
-    throw new Error("Not authenticated");
-  }
-  return session.user.id;
-};
+// Server actions are public endpoints. The functions in lib/progress.ts check
+// the session, and the API checks that the paper exists. The ID becomes part of
+// a URL, so it is checked here: the declared type is not enforced.
+const changeProgress = async (
+  change: (paperId: string) => Promise<unknown>,
+  paperId: unknown
+) => {
+  if (!isPaperId(paperId)) throw new Error("Invalid paper ID");
+  await change(paperId);
 
-// Server actions are public endpoints, so the declared types are not enforced.
-const assertKnownPaper = (paperId: unknown) => {
-  if (!isKnownPaperId(paperId)) {
-    throw new Error("Unknown paper");
-  }
-};
-
-const assertString = (paperId: unknown) => {
-  if (typeof paperId !== "string") {
-    throw new Error("Invalid paper ID");
-  }
-};
-
-// Pages that show progress. The page in view is refreshed by the same request.
-const revalidateProgress = () => {
+  // Pages that show progress. The page in view is refreshed by the same request.
   revalidatePath("/profile");
   revalidatePath("/past-papers/[program]", "page");
 };
 
-export const getPastPaperLists = async () => {
-  const userId = await requireUserId();
-  return progress.getPaperLists(userId);
-};
+export const getPastPaperLists = async () => progress.getPaperLists();
 
-export const addTodoPaper = async (paperId: string) => {
-  const userId = await requireUserId();
-  assertKnownPaper(paperId);
-  await progress.addTodo(userId, paperId);
-  revalidateProgress();
-};
+export const addTodoPaper = async (paperId: string) =>
+  changeProgress(progress.addTodo, paperId);
 
-export const completePaper = async (paperId: string) => {
-  const userId = await requireUserId();
-  assertKnownPaper(paperId);
-  await progress.complete(userId, paperId);
-  revalidateProgress();
-};
+export const completePaper = async (paperId: string) =>
+  changeProgress(progress.complete, paperId);
 
-export const removeTodoPaper = async (paperId: string) => {
-  const userId = await requireUserId();
-  assertString(paperId);
-  await progress.removeTodo(userId, paperId);
-  revalidateProgress();
-};
+export const removeTodoPaper = async (paperId: string) =>
+  changeProgress(progress.removeTodo, paperId);
 
-export const removeCompletedPaper = async (paperId: string) => {
-  const userId = await requireUserId();
-  assertString(paperId);
-  await progress.removeCompleted(userId, paperId);
-  revalidateProgress();
-};
+export const removeCompletedPaper = async (paperId: string) =>
+  changeProgress(progress.removeCompleted, paperId);

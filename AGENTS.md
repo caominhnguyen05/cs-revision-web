@@ -8,21 +8,21 @@ Run these in `frontend/`.
 
 - `npm ci` installs dependencies and generates the Prisma client
 - `npm run lint`, `npm test` and `npm run build` must pass before a pull request
-- `npm run test:e2e` runs Playwright against the production build and a local test database (see the README)
+- `npm run test:e2e` packages the API, migrates a local test database and runs Playwright against the production build of the site (see the README). Run `npm run build` first
 - In `backend/`, `./mvnw verify` builds and tests the Spring Boot API. It needs JDK 21 and the local test database
 - Add or update tests when behaviour changes. Do not weaken a test to make it pass
 
 ## Layout
 
 - `frontend/` the Next.js app. Paths in this guide are relative to it unless they start with `docs/`
-- `backend/` the Spring Boot API (Java 21, Maven, JDBC without an ORM), organized by feature. The site does not use it yet
+- `backend/` the Spring Boot API (Java 21, Maven, JDBC without an ORM), organized by feature. It owns papers and progress
 - `docs/` architecture, decisions, specs and plans
 
 Inside `frontend/`:
 
 - `app/` routes and route-specific components
 - `components/` shared components; `components/ui/` is shadcn/ui
-- `lib/` auth, server actions, helpers and the paper catalogue
+- `lib/` auth, server actions, helpers and the API client
 - `prisma/` schema for the Prisma client, and the frozen migrations
 - `lib/*.test.ts` unit tests, next to the code; `tests/e2e/` Playwright tests
 
@@ -46,8 +46,8 @@ The target is a feature-based `src/` layout ([ADR 0001](docs/adr/0001-feature-ba
 - Never edit an applied migration; add a new one
 - Never run migrations or write test data against production
 - Schema changes need a plan for existing data. Keep `prisma/schema.prisma` in step with them
-- Read and write progress through `lib/progress.ts`
-- New papers go in `lib/papers-data.ts` and a new Flyway migration that inserts them into `paper`
+- Read and write progress through `lib/progress.ts`, and papers through `lib/paper-catalogue.ts`. Both call the API through `lib/api.ts`
+- New papers go in a new Flyway migration that inserts them into `paper`. Then update the catalogue baselines (see the README)
 
 ## Security
 
@@ -55,6 +55,7 @@ The target is a feature-based `src/` layout ([ADR 0001](docs/adr/0001-feature-ba
 - Sign in, sign up and sign out through `lib/auth-client.ts`. Calling `auth.api` for these from a server action skips rate limiting
 - Keep OAuth account linking checks enabled
 - Create API tokens only in server code, with `auth.api.getToken`. Never send one to the browser
+- Never answer a failed API call with an empty list or a second attempt at a change. Let it throw
 - In the API, take the user ID only from the verified token, never from the request
 - Ask before adding a dependency
 

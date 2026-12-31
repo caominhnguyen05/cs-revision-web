@@ -1,5 +1,3 @@
-import { addTodo, complete } from "../../lib/progress";
-import { prisma } from "../../lib/prisma";
 import { expect, signUp, test } from "./fixtures";
 
 // These tests switch JavaScript off, so they only see what the server sends.
@@ -31,13 +29,35 @@ test("an unknown series shows the latest one", async ({ page }) => {
 });
 
 test("the HTML shows the signed-in student's progress", async ({
+  browser,
   page,
   baseURL,
 }) => {
-  const { email } = await signUp(page, baseURL!);
-  const { id } = await prisma.user.findUniqueOrThrow({ where: { email } });
-  await addTodo(id, "0478_s24_qp_11");
-  await complete(id, "0478_s24_qp_12");
+  // Save the progress in a browser that runs JavaScript.
+  const context = await browser.newContext({
+    baseURL,
+    javaScriptEnabled: true,
+  });
+  const student = await context.newPage();
+  await signUp(student, baseURL!);
+  await student.goto("/past-papers/igcse?series=2024-mj");
+  for (const name of ["Paper 11", "Paper 12"]) {
+    const saved = student.locator(cards).filter({ hasText: name });
+    await saved.getByRole("button", { name: "Add to To-do" }).click();
+    await expect(
+      saved.getByRole("button", { name: "Remove from To-do" })
+    ).toBeVisible();
+  }
+  await student.goto("/profile");
+  await student.getByRole("button", { name: "Todo Past Papers" }).click();
+  await student
+    .locator(cards)
+    .filter({ hasText: "0478_s24_qp_12" })
+    .getByRole("button", { name: "Mark as Complete" })
+    .click();
+  await expect(student.getByText("0478_s24_qp_12", { exact: true })).toBeHidden();
+  await page.context().addCookies(await context.cookies());
+  await context.close();
 
   await page.goto("/past-papers/igcse?series=2024-mj");
   const card = (name: string) =>

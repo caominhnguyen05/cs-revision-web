@@ -5,11 +5,11 @@ import {
   getAvailableSeries,
   getPapersForSeries,
   getQuestionPaperUrl,
-  isKnownPaperId,
+  isPaperId,
   isProgram,
+  paperFiles,
   parseFileName,
 } from "./paper-utils";
-import papersData from "./papers-data";
 
 describe("parseFileName", () => {
   it("reads a May/June paper", () => {
@@ -43,47 +43,61 @@ describe("isProgram", () => {
   });
 });
 
-describe("isKnownPaperId", () => {
-  it("accepts a paper in the catalogue", () => {
-    expect(isKnownPaperId("0478_s24_qp_11")).toBe(true);
+describe("isPaperId", () => {
+  it.each(["0478_s24_qp_11", "9618_w23_qp_41"])("accepts %s", (value) => {
+    expect(isPaperId(value)).toBe(true);
   });
 
   it.each([
-    "0478_s24_qp_99",
+    "9999_s24_qp_11",
     "0478_s24_ms_11",
     "0478_s24_qp_11.pdf",
+    "0478_s24_qp_11/../x",
+    "0478_s24_qp_11\n",
     "",
     null,
     undefined,
     {},
     ["0478_s24_qp_11"],
   ])("rejects %j", (value) => {
-    expect(isKnownPaperId(value)).toBe(false);
+    expect(isPaperId(value)).toBe(false);
+  });
+});
+
+describe("paperFiles", () => {
+  it("names the question paper and its mark scheme", () => {
+    expect(paperFiles("0478_s24_qp_11")).toEqual({
+      qp: "0478_s24_qp_11.pdf",
+      ms: "0478_s24_ms_11.pdf",
+    });
   });
 });
 
 describe("series", () => {
-  it.each(["a-level", "igcse"] as const)(
-    "lists each %s series once, newest year first",
-    (program) => {
-      const series = getAvailableSeries(program);
-      const slugs = series.map((s) => s.slug);
-      const years = slugs.map((slug) => Number(slug.split("-")[0]));
+  const papers = [
+    { id: "0478_s23_qp_11" },
+    { id: "0478_w24_qp_12" },
+    { id: "0478_s24_qp_21" },
+    { id: "0478_w24_qp_11" },
+  ];
 
-      expect(new Set(slugs).size).toBe(slugs.length);
-      expect(years).toEqual([...years].sort((a, b) => b - a));
-    }
-  );
+  it("lists each series once, newest first", () => {
+    expect(getAvailableSeries(papers)).toEqual([
+      { slug: "2024-on", displayName: "2024 Oct/Nov" },
+      { slug: "2024-mj", displayName: "2024 May/June" },
+      { slug: "2023-mj", displayName: "2023 May/June" },
+    ]);
+  });
 
-  it("returns only papers from the requested program and series", () => {
-    const papers = getPapersForSeries("igcse", "2024-mj");
-
-    expect(papers).toHaveLength(6);
-    expect(papers.every((p) => p.qp.startsWith("0478_s24_qp_"))).toBe(true);
+  it("returns the papers of a series in the order they were given", () => {
+    expect(getPapersForSeries(papers, "2024-on")).toEqual([
+      { id: "0478_w24_qp_12" },
+      { id: "0478_w24_qp_11" },
+    ]);
   });
 
   it("returns nothing for an unknown series", () => {
-    expect(getPapersForSeries("igcse", "1999-mj")).toEqual([]);
+    expect(getPapersForSeries(papers, "1999-mj")).toEqual([]);
   });
 });
 
@@ -117,21 +131,5 @@ describe("URLs", () => {
     expect(buildThresholdUrl("a-level", "2023-on")).toBe(
       "https://pastpapers.co/cie/A-Level/Computer%20Science%20(for%20first%20examination%20in%202021)%20(9618)/2023-Oct-Nov/9618_w23_gt.pdf"
     );
-  });
-});
-
-describe("paper catalogue", () => {
-  it("has unique question papers", () => {
-    const files = papersData.papers.map((p) => p.qp);
-    expect(new Set(files).size).toBe(files.length);
-  });
-
-  it("pairs each question paper with its own mark scheme and program", () => {
-    for (const { program, qp, ms } of papersData.papers) {
-      expect(ms).toBe(qp.replace("_qp_", "_ms_"));
-      expect(qp.startsWith(program === "a-level" ? "9618_" : "0478_")).toBe(
-        true
-      );
-    }
   });
 });
