@@ -37,6 +37,7 @@ The target is a feature-based `src/` layout ([ADR 0001](docs/adr/0001-feature-ba
 - Do not read the session, cookies or headers in the root layout: it would stop every public page from being static
 - Never pass the whole session object to a Client Component; pass only the fields it shows
 - Import the shared Prisma client from `lib/prisma.ts`. Do not add another `new PrismaClient()`
+- `lib/auth-db.ts` is the connection pool for Better Auth only. Its dates must stay in UTC
 - Reuse `components/ui/` before writing a new primitive
 
 ## Database
