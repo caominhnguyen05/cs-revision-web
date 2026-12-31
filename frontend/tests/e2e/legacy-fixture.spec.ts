@@ -4,7 +4,7 @@ import { expect, PASSWORD, test } from "./fixtures";
 
 // Creates the data that the move from Prisma to Flyway must not change, through
 // the current sign-up and progress code. To get a database that holds only this
-// data, run it alone against an empty one:
+// data, run it alone against one that has only been migrated:
 //   TEST_DATABASE_URL=<local database> npm run test:e2e -- legacy-fixture
 
 const emails = {

@@ -20,7 +20,7 @@ Next.js 15 (App Router, Server Actions), React 19, TypeScript, Tailwind CSS 4 wi
 
 ## Getting started
 
-The Next.js app is in [frontend/](frontend/). You need Node.js 22 and a PostgreSQL database. Use a development database, never the production one.
+The Next.js app is in [frontend/](frontend/). You need Node.js 22, JDK 21 for the database migrations, and a PostgreSQL database. Use a development database, never the production one.
 
 1. Install dependencies:
    ```bash
@@ -31,10 +31,7 @@ The Next.js app is in [frontend/](frontend/). You need Node.js 22 and a PostgreS
 3. Create OAuth apps for local use, with these callback URLs:
    - Google: `http://localhost:3000/api/auth/callback/google`
    - GitHub: `http://localhost:3000/api/auth/callback/github`
-4. Apply the database migrations:
-   ```bash
-   npx prisma migrate deploy
-   ```
+4. Create the tables by running `flyway:migrate` in `backend/`, as described in [Database migrations](docs/database-migrations.md#commands). For a database that Prisma built, [baseline it](docs/database-migrations.md#databases-that-prisma-built) first.
 5. Start the development server and open http://localhost:3000:
    ```bash
    npm run dev
@@ -51,7 +48,7 @@ You need JDK 21. Maven comes with the project. In `backend/`, create `.env` usin
 
 On Windows, use `.\mvnw.cmd`. If another Java version is the default, set `JAVA_HOME` to JDK 21 first.
 
-The tests use the same local database as the end-to-end tests. Set `TEST_JDBC_URL`, `TEST_JDBC_USERNAME` and `TEST_JDBC_PASSWORD` to use another one. They refuse to run against a remote database.
+The tests use the same local database as the end-to-end tests. Set `TEST_JDBC_URL`, `TEST_JDBC_USERNAME` and `TEST_JDBC_PASSWORD` to use another one. They refuse to run against a remote database. The migration tests create and delete their own databases on the same server, so the user needs permission to create databases.
 
 ## Scripts
 
@@ -73,17 +70,21 @@ These need a local PostgreSQL database and the Playwright browser. They refuse t
 ```bash
 npx playwright install chromium
 createdb cs_revision_test
+(cd ../backend && ./mvnw flyway:migrate "-Dflyway.configFiles=.env.flyway")
 npm run build
 npm run test:e2e
 ```
 
 `frontend/tests/e2e/baseline` lists every paper and link the site shows. After an intended catalogue change, update it with `npm run test:e2e -- catalogue --update-snapshots` and review the diff.
 
+Run the `flyway:migrate` line again after pulling new migrations. [Database migrations](docs/database-migrations.md#commands) shows what to put in `.env.flyway`.
+
 The default connection is `postgresql://postgres:postgres@127.0.0.1:5432/cs_revision_test`. Set `TEST_DATABASE_URL` to use another local database.
 
 ## Documentation
 
 - [Architecture](docs/architecture.md)
+- [Database migrations](docs/database-migrations.md)
 - [Architecture decision records](docs/adr/)
 - [Feature specs](docs/specs/)
 - [Implementation plans](docs/plans/)

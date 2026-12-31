@@ -94,6 +94,22 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+
+      - name: Migrate database
+        working-directory: backend
+        env:
+          FLYWAY_URL: jdbc:postgresql://127.0.0.1:5432/cs_revision_test
+          FLYWAY_USER: postgres
+          FLYWAY_PASSWORD: postgres
+        run: ./mvnw -B -ntp flyway:migrate flyway:validate
+
       - name: Install browser
         run: npx playwright install --with-deps chromium
 
