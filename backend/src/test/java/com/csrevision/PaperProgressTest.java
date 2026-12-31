@@ -126,6 +126,26 @@ class PaperProgressTest {
 		assertThat(progress.getPaperLists(user)).isEqualTo(new PaperProgress.PaperLists(List.of(), List.of()));
 	}
 
+	@Test
+	void deletingAUserDeletesOnlyTheirProgress() {
+		String first = createUser();
+		String second = createUser();
+		progress.addTodo(first, A);
+		progress.complete(second, A);
+
+		jdbc.sql("DELETE FROM \"user\" WHERE \"id\" = :id").param("id", first).update();
+
+		assertThat(progress.getPaperLists(first)).isEqualTo(new PaperProgress.PaperLists(List.of(), List.of()));
+		assertThat(progress.getPaperLists(second)).isEqualTo(new PaperProgress.PaperLists(List.of(), List.of(A)));
+	}
+
+	@Test
+	void theDatabaseRefusesACompletionDateOnATodoPaper() {
+		String user = createUser();
+		assertThatThrownBy(() -> seedProgress(user, A, "TODO", "2024-01-01", "2024-01-02"))
+				.isInstanceOf(DataIntegrityViolationException.class);
+	}
+
 	private static String createUser() {
 		String id = UUID.randomUUID().toString();
 		jdbc.sql("""
