@@ -29,6 +29,7 @@ flowchart LR
 ## Data
 
 - **Accounts and sessions:** `User`, `Session`, `Account`, `Verification`, managed by Better Auth through its own connection pool in `lib/auth-db.ts`. Prisma is used only for papers and progress. The columns hold UTC without a time zone, so the pool converts dates explicitly.
+- **Signing keys:** `Jwks`, for the tokens that identify a user to the API ([ADR 0005](adr/0005-short-lived-api-tokens.md)). Nothing requests a token yet.
 - **Rate limits:** `RateLimit`, shared by all server instances.
 - **Progress:** `UserPaper`, one row per user and paper with a `TODO` or `COMPLETED` status. All reads and writes go through `lib/progress.ts`.
 - **Paper catalogue:** `Paper`, with IDs such as `9618_s24_qp_11`. The screens still read the same list from `lib/papers-data.ts`; a test keeps the two in sync. PDFs are linked, not stored.

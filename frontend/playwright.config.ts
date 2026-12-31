@@ -11,9 +11,19 @@ if (!["localhost", "127.0.0.1"].includes(new URL(databaseUrl).hostname)) {
   throw new Error("TEST_DATABASE_URL must point to a local database.");
 }
 
-// Tests that import the Prisma client use this too. Without it, Prisma would
-// read DATABASE_URL from .env, which may point to a real database.
-process.env.DATABASE_URL = databaseUrl;
+const appEnv = {
+  DATABASE_URL: databaseUrl,
+  BETTER_AUTH_URL: baseURL,
+  BETTER_AUTH_SECRET: "e2e-only-secret-do-not-use-in-production",
+  GITHUB_CLIENT_ID: "e2e-placeholder",
+  GITHUB_CLIENT_SECRET: "e2e-placeholder",
+  GOOGLE_CLIENT_ID: "e2e-placeholder",
+  GOOGLE_CLIENT_SECRET: "e2e-placeholder",
+};
+
+// Tests that import server code use these too. Without them, Prisma would read
+// DATABASE_URL from .env, which may point to a real database.
+Object.assign(process.env, appEnv);
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -33,17 +43,11 @@ export default defineConfig({
     reuseExistingServer: false,
     timeout: 60_000,
     env: {
-      DATABASE_URL: databaseUrl,
+      ...appEnv,
       // Answers for Google and GitHub, so no test contacts them.
       NODE_OPTIONS: "--import=./tests/e2e/mock-oauth.mjs",
       // Not UTC, so a date stored or read in local time fails a test.
       TZ: "Asia/Ho_Chi_Minh",
-      BETTER_AUTH_URL: baseURL,
-      BETTER_AUTH_SECRET: "e2e-only-secret-do-not-use-in-production",
-      GITHUB_CLIENT_ID: "e2e-placeholder",
-      GITHUB_CLIENT_SECRET: "e2e-placeholder",
-      GOOGLE_CLIENT_ID: "e2e-placeholder",
-      GOOGLE_CLIENT_SECRET: "e2e-placeholder",
     },
   },
 });
