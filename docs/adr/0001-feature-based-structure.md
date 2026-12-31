@@ -17,6 +17,8 @@ Code is grouped by type (`app/`, `components/`, `lib/`). One change to past pape
 
 Option 2.
 
+Paths are relative to `frontend/`.
+
 ```text
 src/
   app/            routes only, kept thin

@@ -4,12 +4,19 @@ CS Revision Hub: a Next.js 15 App Router app for Cambridge Computer Science past
 
 ## Commands
 
+Run these in `frontend/`.
+
 - `npm ci` installs dependencies and generates the Prisma client
 - `npm run lint`, `npm test` and `npm run build` must pass before a pull request
 - `npm run test:e2e` runs Playwright against the production build and a local test database (see the README)
 - Add or update tests when behaviour changes. Do not weaken a test to make it pass
 
 ## Layout
+
+- `frontend/` the Next.js app. Paths in this guide are relative to it unless they start with `docs/`
+- `docs/` architecture, decisions, specs and plans
+
+Inside `frontend/`:
 
 - `app/` routes and route-specific components
 - `components/` shared components; `components/ui/` is shadcn/ui

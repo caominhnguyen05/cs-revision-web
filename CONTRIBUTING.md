@@ -4,7 +4,7 @@
 
 1. Update `main`, then create a branch: `feat/...`, `fix/...`, `docs/...`, `ci/...` or `refactor/...`.
 2. Make one focused change.
-3. Run `npm run lint`, `npm test` and `npm run build`. Run `npm run test:e2e` if you changed a user flow.
+3. In `frontend/`, run `npm run lint`, `npm test` and `npm run build`. Run `npm run test:e2e` if you changed a user flow.
 4. Open a pull request and fill in the template.
 5. Merge once the **Lint and build** and **End-to-end tests** checks pass. Direct pushes to `main` are blocked.
 

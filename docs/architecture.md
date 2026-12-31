@@ -2,7 +2,7 @@
 
 ## Overview
 
-One Next.js application on Vercel, with PostgreSQL on Neon.
+One Next.js application on Vercel, with PostgreSQL on Neon. The application is in `frontend/`, and paths in this document are relative to it. Vercel uses `frontend` as its root directory.
 
 ```mermaid
 flowchart LR
