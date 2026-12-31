@@ -32,7 +32,7 @@ The Next.js app is in [frontend/](frontend/). You need Node.js 22, JDK 21 for th
    - Google: `http://localhost:3000/api/auth/callback/google`
    - GitHub: `http://localhost:3000/api/auth/callback/github`
 4. Create the tables by running `flyway:migrate` in `backend/`, as described in [Database migrations](docs/database-migrations.md#commands). For a database that Prisma built, [baseline it](docs/database-migrations.md#databases-that-prisma-built) first.
-5. Start the development server and open http://localhost:3000:
+5. Start Spring Boot using the instructions below, then start Next.js and open http://localhost:3000:
    ```bash
    npm run dev
    ```
@@ -65,12 +65,13 @@ Run these in `frontend/`.
 
 ### End-to-end tests
 
-These need a local PostgreSQL database and the Playwright browser. They refuse to run against a remote database.
+These need a local PostgreSQL database, JDK 21 and the Playwright browser. Playwright starts both apps and refuses to use a remote database.
 
 ```bash
 npx playwright install chromium
 createdb cs_revision_test
 (cd ../backend && ./mvnw flyway:migrate "-Dflyway.configFiles=.env.flyway")
+(cd ../backend && ./mvnw -DskipTests package)
 npm run build
 npm run test:e2e
 ```

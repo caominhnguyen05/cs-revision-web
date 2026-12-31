@@ -46,7 +46,7 @@ The target is a feature-based `src/` layout ([ADR 0001](docs/adr/0001-feature-ba
 - Never run migrations or write test data against production
 - Schema changes need a plan for existing data. Keep `prisma/schema.prisma` in step with them
 - Read and write progress through `lib/progress.ts`
-- New papers go in `lib/papers-data.ts` and a new Flyway migration that inserts them into `paper`
+- Add new papers via a Flyway migration. Update the reference catalogue and rendered Playwright baselines for intended catalogue changes.
 
 ## Security
 

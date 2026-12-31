@@ -113,6 +113,10 @@ jobs:
       - name: Install browser
         run: npx playwright install --with-deps chromium
 
+      - name: Package the Spring API
+        working-directory: backend
+        run: ./mvnw -B -ntp -DskipTests package
+
       - name: Build
         env:
           DATABASE_URL: ${{ env.TEST_DATABASE_URL }}

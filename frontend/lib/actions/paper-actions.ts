@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { auth } from "../auth";
-import { isKnownPaperId } from "../paper-utils";
+import { isKnownPaperId } from "../paper-catalogue";
 import * as progress from "../progress";
 import { headers } from "next/headers";
 
@@ -17,8 +17,8 @@ const requireUserId = async () => {
 };
 
 // Server actions are public endpoints, so the declared types are not enforced.
-const assertKnownPaper = (paperId: unknown) => {
-  if (!isKnownPaperId(paperId)) {
+const assertKnownPaper = async (paperId: unknown) => {
+  if (!(await isKnownPaperId(paperId))) {
     throw new Error("Unknown paper");
   }
 };
@@ -42,14 +42,14 @@ export const getPastPaperLists = async () => {
 
 export const addTodoPaper = async (paperId: string) => {
   const userId = await requireUserId();
-  assertKnownPaper(paperId);
+  await assertKnownPaper(paperId);
   await progress.addTodo(userId, paperId);
   revalidateProgress();
 };
 
 export const completePaper = async (paperId: string) => {
   const userId = await requireUserId();
-  assertKnownPaper(paperId);
+  await assertKnownPaper(paperId);
   await progress.complete(userId, paperId);
   revalidateProgress();
 };

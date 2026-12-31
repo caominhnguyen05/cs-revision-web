@@ -5,8 +5,10 @@ import {
   getAvailableSeries,
   getPapersForSeries,
   isProgram,
+  paperFiles,
   parseFileName,
 } from "@/lib/paper-utils";
+import { getPaperCatalogue } from "@/lib/paper-catalogue";
 import { getPaperLists } from "@/lib/progress";
 import { getSession } from "@/lib/session";
 import type { PaperItem } from "./paper-card";
@@ -22,16 +24,21 @@ export default async function Page({
   const [{ program }, { series }] = await Promise.all([params, searchParams]);
   if (!isProgram(program)) notFound();
 
-  const seriesList = getAvailableSeries(program);
+  const [catalogue, session] = await Promise.all([
+    getPaperCatalogue(program),
+    getSession(),
+  ]);
+  const seriesList = getAvailableSeries(catalogue);
   const activeSeries =
     seriesList.find(({ slug }) => slug === series) ?? seriesList[0];
 
-  const session = await getSession();
+  if (!activeSeries) throw new Error("No papers are available for this program");
+
   const progress = session ? await getPaperLists(session.user.id) : null;
 
-  const papers = getPapersForSeries(program, activeSeries.slug).map(
-    ({ qp, ms }): PaperItem => {
-      const id = qp.replace(".pdf", "");
+  const papers = getPapersForSeries(catalogue, activeSeries.slug).map(
+    ({ id }): PaperItem => {
+      const { qp, ms } = paperFiles(id);
       const parsed = parseFileName(qp);
       return {
         id,

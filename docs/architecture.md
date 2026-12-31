@@ -4,12 +4,14 @@
 
 One Next.js application on Vercel, with PostgreSQL on Neon. The application is in `frontend/`, and paths in this document are relative to it. Vercel uses `frontend` as its root directory.
 
-A Spring Boot API is being added in `backend/` ([plan](plans/2026-12-31-spring-boot-migration.md), [hosting](adr/0003-render-for-the-backend.md)). So far it only has health checks, and nothing calls it.
+The Spring Boot API in `backend/` serves the public paper catalogue ([API contract](../backend/openapi/papers.yml), [plan](plans/2026-12-31-spring-boot-migration.md), [hosting](adr/0003-render-for-the-backend.md)).
 
 ```mermaid
 flowchart LR
   B[Browser] --> N[Next.js on Vercel]
   N -->|Server Components and Actions| P[Prisma]
+  N -->|Public paper metadata| S[Spring Boot]
+  S --> D
   P --> D[(PostgreSQL on Neon)]
   N --> A[Better Auth]
   A --> D
@@ -31,16 +33,18 @@ flowchart LR
 - **Accounts and sessions:** `User`, `Session`, `Account`, `Verification`, managed by Better Auth.
 - **Rate limits:** `RateLimit`, shared by all server instances.
 - **Progress:** `UserPaper`, one row per user and paper with a `TODO` or `COMPLETED` status. All reads and writes go through `lib/progress.ts`.
-- **Paper catalogue:** `Paper`, with IDs such as `9618_s24_qp_11`. The screens still read the same list from `lib/papers-data.ts`; a test keeps the two in sync. PDFs are linked, not stored.
+- **Paper catalogue:** Spring reads the `paper` table. The API orders by year descending, Oct/Nov before May/June, then component and variant ascending. Next.js fetches it from the server-only `SPRING_API_URL` and revalidates public metadata every five minutes. The next request after that interval refreshes the cache. Apply catalogue migrations before releasing code that depends on new papers. Private progress is fetched separately. Tests retain the old catalogue and rendered URL snapshots for parity.
 
 ## Known limitations and direction
 
 | Today | Direction |
 |---|---|
 | Scores are not recorded | Score tracking and statistics on `UserPaper` |
-| Next.js reads and writes papers and progress directly | Spring Boot API in `backend/` |
+| Next.js reads and writes progress directly | Authenticated Spring Boot progress API |
 | Code grouped by type | Feature-based structure ([ADR 0001](adr/0001-feature-based-structure.md)) |
 
 ## Delivery
 
 GitHub Actions lints, builds and tests each pull request. End-to-end tests run against a temporary PostgreSQL database. Vercel builds previews for pull requests and deploys `main` to production. Flyway makes all schema changes, through a command that is run by hand ([guide](database-migrations.md)).
+
+Before deploying the frontend, verify the Spring readiness endpoint and paper API, then set `SPRING_API_URL` in Vercel to the matching backend for each environment.

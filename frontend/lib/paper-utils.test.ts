@@ -5,8 +5,9 @@ import {
   getAvailableSeries,
   getPapersForSeries,
   getQuestionPaperUrl,
-  isKnownPaperId,
+  getPaperProgram,
   isProgram,
+  paperFiles,
   parseFileName,
 } from "./paper-utils";
 import papersData from "./papers-data";
@@ -43,30 +44,30 @@ describe("isProgram", () => {
   });
 });
 
-describe("isKnownPaperId", () => {
-  it("accepts a paper in the catalogue", () => {
-    expect(isKnownPaperId("0478_s24_qp_11")).toBe(true);
+describe("getPaperProgram", () => {
+  it("reads the program of either paper format", () => {
+    expect(getPaperProgram("0478_s24_qp_11")).toBe("igcse");
+    expect(getPaperProgram("9618_s24_qp_11")).toBe("a-level");
   });
 
   it.each([
-    "0478_s24_qp_99",
     "0478_s24_ms_11",
     "0478_s24_qp_11.pdf",
     "",
-    null,
-    undefined,
-    {},
-    ["0478_s24_qp_11"],
   ])("rejects %j", (value) => {
-    expect(isKnownPaperId(value)).toBe(false);
+    expect(getPaperProgram(value)).toBeNull();
   });
 });
 
 describe("series", () => {
+  const papersFor = (program: string) => papersData.papers
+    .filter((paper) => paper.program === program)
+    .map((paper) => ({ id: paper.qp.replace(".pdf", "") }));
+
   it.each(["a-level", "igcse"] as const)(
     "lists each %s series once, newest year first",
     (program) => {
-      const series = getAvailableSeries(program);
+      const series = getAvailableSeries(papersFor(program));
       const slugs = series.map((s) => s.slug);
       const years = slugs.map((slug) => Number(slug.split("-")[0]));
 
@@ -76,14 +77,14 @@ describe("series", () => {
   );
 
   it("returns only papers from the requested program and series", () => {
-    const papers = getPapersForSeries("igcse", "2024-mj");
+    const papers = getPapersForSeries(papersFor("igcse"), "2024-mj");
 
     expect(papers).toHaveLength(6);
-    expect(papers.every((p) => p.qp.startsWith("0478_s24_qp_"))).toBe(true);
+    expect(papers.every((p) => p.id.startsWith("0478_s24_qp_"))).toBe(true);
   });
 
   it("returns nothing for an unknown series", () => {
-    expect(getPapersForSeries("igcse", "1999-mj")).toEqual([]);
+    expect(getPapersForSeries(papersFor("igcse"), "1999-mj")).toEqual([]);
   });
 });
 
@@ -128,7 +129,7 @@ describe("paper catalogue", () => {
 
   it("pairs each question paper with its own mark scheme and program", () => {
     for (const { program, qp, ms } of papersData.papers) {
-      expect(ms).toBe(qp.replace("_qp_", "_ms_"));
+      expect(paperFiles(qp.replace(".pdf", ""))).toEqual({ qp, ms });
       expect(qp.startsWith(program === "a-level" ? "9618_" : "0478_")).toBe(
         true
       );
