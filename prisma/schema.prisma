@@ -24,8 +24,11 @@ model User {
   sessions      Session[]
   accounts      Account[]
 
-  todoPastPapers String[] @default([])
+  // Replaced by UserPaper. Kept until the copied data is confirmed; do not use.
+  todoPastPapers      String[] @default([])
   completedPastPapers String[] @default([])
+
+  papers UserPaper[]
 
   @@unique([email])
   @@map("user")
@@ -84,4 +87,46 @@ model RateLimit {
   lastRequest BigInt
 
   @@map("rateLimit")
+}
+
+enum ExamProgram {
+  A_LEVEL
+  IGCSE
+}
+
+enum ExamSeason {
+  MAY_JUNE
+  OCT_NOV
+}
+
+enum PaperStatus {
+  TODO
+  COMPLETED
+}
+
+model Paper {
+  id        String      @id // for example 0478_s24_qp_11
+  program   ExamProgram
+  year      Int
+  season    ExamSeason
+  component Int // 1 in "Paper 12"
+  variant   Int // 2 in "Paper 12"
+  progress  UserPaper[]
+
+  @@unique([program, year, season, component, variant])
+  @@map("paper")
+}
+
+// A check constraint in the migration keeps completedAt empty for TODO rows.
+model UserPaper {
+  userId      String
+  paperId     String
+  status      PaperStatus
+  createdAt   DateTime    @default(now())
+  completedAt DateTime? // empty when the date is unknown
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  paper       Paper       @relation(fields: [paperId], references: [id], onDelete: Restrict)
+
+  @@id([userId, paperId])
+  @@map("user_paper")
 }

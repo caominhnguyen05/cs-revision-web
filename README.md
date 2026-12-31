@@ -74,6 +74,5 @@ The default connection is `postgresql://postgres:postgres@127.0.0.1:5432/cs_revi
 
 The project is being restructured. Planned work, in order:
 
-1. Replace the paper lists with proper relational tables
-2. Server-render the paper pages and cache public pages
-3. Add score tracking and progress analytics
+1. Server-render the paper pages and cache public pages
+2. Add score tracking and progress analytics

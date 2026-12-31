@@ -20,6 +20,10 @@ test("a student can plan, complete and unmark a paper", async ({
   await page.goto("/profile");
   await page.getByRole("button", { name: "Todo Past Papers" }).click();
   await expect(page.getByText(PAPER_ID, { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "View Paper" })).toHaveAttribute(
+    "href",
+    `https://pastpapers.co/cie/IGCSE/Computer-Science-0478/2024-May-June/${PAPER_ID}.pdf`
+  );
   await page.getByRole("button", { name: "Mark as Complete" }).click();
   await expect(page.getByText("Your to-do list is empty.")).toBeVisible();
 

@@ -93,6 +93,14 @@ export const buildPaperUrl = (
   }/${subjectFolders[program]}/${seriesFolder}/${filename}`;
 };
 
+export const getQuestionPaperUrl = (paperId: string) => {
+  if (!isKnownPaperId(paperId)) return null;
+
+  const filename = `${paperId}.pdf`;
+  const program = paperId.startsWith("9618_") ? "a-level" : "igcse";
+  return buildPaperUrl(program, parseFileName(filename), filename);
+};
+
 export const buildThresholdUrl = (
   program: "a-level" | "igcse",
   activeSeriesSlug: string
