@@ -1,8 +1,10 @@
 import { APIError, betterAuth } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
+import { jwt } from "better-auth/plugins";
 import { authPool } from "./auth-db";
 
 const MAX_NAME_LENGTH = 100;
+const DAY = 24 * 60 * 60; // seconds
 
 const assertNameLength = (name?: string) => {
   if (name && name.length > MAX_NAME_LENGTH) {
@@ -49,5 +51,25 @@ export const auth = betterAuth({
       },
     },
   },
-  plugins: [nextCookies()],
+  // Only server code may create API tokens, with auth.api.getToken.
+  disabledPaths: ["/token"],
+  plugins: [
+    // Tokens for the Spring Boot API, which checks them with the public keys at
+    // /api/auth/jwks. Its settings are in backend/src/main/resources/application.yaml.
+    jwt({
+      disableSettingJwtHeader: true,
+      jwks: {
+        keyPairConfig: { alg: "ES256" },
+        rotationInterval: 90 * DAY,
+        gracePeriod: DAY, // old keys only have to outlive the tokens they signed
+      },
+      jwt: {
+        issuer: process.env.BETTER_AUTH_URL,
+        audience: "cs-revision-api",
+        expirationTime: "5m",
+        definePayload: () => ({}), // the user ID is always added as "sub"
+      },
+    }),
+    nextCookies(), // must be last
+  ],
 });
