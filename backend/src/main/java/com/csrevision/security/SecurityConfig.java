@@ -3,6 +3,7 @@ package com.csrevision.security;
 import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -15,7 +16,8 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.util.StringUtils;
 
 /**
- * Every request needs a token from the Next.js app, except health checks.
+ * Every request needs a token from the Next.js app, except health checks and the
+ * public list of papers.
  * application.yaml sets the trusted issuer, audience, algorithm and key URL.
  */
 @Configuration(proxyBeanMethods = false)
@@ -28,6 +30,7 @@ class SecurityConfig {
 						// Otherwise a server error would reach the caller as 401.
 						.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
 						.requestMatchers("/actuator/health/**").permitAll()
+						.requestMatchers(HttpMethod.GET, "/api/v1/papers").permitAll()
 						.anyRequest().authenticated())
 				.oauth2ResourceServer(server -> server.jwt(Customizer.withDefaults()))
 				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

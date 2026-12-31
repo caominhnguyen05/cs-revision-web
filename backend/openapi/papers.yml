@@ -1,0 +1,51 @@
+openapi: 3.0.3
+info:
+  title: CS Revision Hub paper catalogue
+  version: 1.0.0
+paths:
+  /api/v1/papers:
+    get:
+      summary: List the papers for one exam program
+      parameters:
+        - name: program
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/Program'
+      responses:
+        '200':
+          description: Newest year first, then Oct/Nov before May/June, then ascending component and variant.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Paper'
+        '400':
+          description: The program is missing or unsupported.
+components:
+  schemas:
+    Program:
+      type: string
+      enum: [a-level, igcse]
+    Paper:
+      type: object
+      required: [id, program, year, season, component, variant]
+      properties:
+        id:
+          type: string
+          example: 0478_s24_qp_11
+        program:
+          $ref: '#/components/schemas/Program'
+        year:
+          type: integer
+          example: 2024
+        season:
+          type: string
+          enum: [MAY_JUNE, OCT_NOV]
+        component:
+          type: integer
+          example: 1
+        variant:
+          type: integer
+          example: 1
