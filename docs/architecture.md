@@ -4,6 +4,8 @@
 
 One Next.js application on Vercel, with PostgreSQL on Neon. The application is in `frontend/`, and paths in this document are relative to it. Vercel uses `frontend` as its root directory.
 
+A Spring Boot API is being added in `backend/` ([plan](plans/2026-12-31-spring-boot-migration.md), [hosting](adr/0003-render-for-the-backend.md)). So far it only has health checks, and nothing calls it.
+
 ```mermaid
 flowchart LR
   B[Browser] --> N[Next.js on Vercel]
@@ -36,6 +38,7 @@ flowchart LR
 | Today | Direction |
 |---|---|
 | Scores are not recorded | Score tracking and statistics on `UserPaper` |
+| Next.js reads and writes papers and progress directly | Spring Boot API in `backend/` |
 | Code grouped by type | Feature-based structure ([ADR 0001](adr/0001-feature-based-structure.md)) |
 
 ## Delivery

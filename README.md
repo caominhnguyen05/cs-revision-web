@@ -16,7 +16,7 @@ Revision notes are a placeholder for now.
 
 ## Tech stack
 
-Next.js 15 (App Router, Server Actions), React 19, TypeScript, Tailwind CSS 4 with shadcn/ui, Better Auth, Prisma 6, PostgreSQL (Neon), deployed on Vercel.
+Next.js 15 (App Router, Server Actions), React 19, TypeScript, Tailwind CSS 4 with shadcn/ui, Better Auth, Prisma 6, PostgreSQL (Neon), deployed on Vercel. A Spring Boot 4 API (Java 21) is being added in [backend/](backend/); the site does not use it yet.
 
 ## Getting started
 
@@ -39,6 +39,19 @@ The Next.js app is in [frontend/](frontend/). You need Node.js 22 and a PostgreS
    ```bash
    npm run dev
    ```
+
+### Backend
+
+You need JDK 21. Maven comes with the project. In `backend/`, create `.env` using [.env.example](backend/.env.example), then:
+
+```bash
+./mvnw spring-boot:run     # http://localhost:8080/actuator/health/readiness
+./mvnw verify              # build and test
+```
+
+On Windows, use `.\mvnw.cmd`. If another Java version is the default, set `JAVA_HOME` to JDK 21 first.
+
+The tests use the same local database as the end-to-end tests. Set `TEST_JDBC_URL`, `TEST_JDBC_USERNAME` and `TEST_JDBC_PASSWORD` to use another one. They refuse to run against a remote database.
 
 ## Scripts
 
