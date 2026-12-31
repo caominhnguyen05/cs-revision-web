@@ -33,7 +33,7 @@ The target is a feature-based `src/` layout ([ADR 0001](docs/adr/0001-feature-ba
 - Never edit an applied migration; add a new one
 - Never run migrations or write test data against production
 - Schema changes need a plan for existing data
-- Read and write progress through `lib/progress.ts`. Do not use the old `todoPastPapers` and `completedPastPapers` columns
+- Read and write progress through `lib/progress.ts`
 - New papers go in `lib/papers-data.ts` and a new migration that inserts them into `paper`
 
 ## Security

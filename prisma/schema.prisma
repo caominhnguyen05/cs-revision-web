@@ -23,12 +23,7 @@ model User {
   updatedAt     DateTime  @default(now()) @updatedAt
   sessions      Session[]
   accounts      Account[]
-
-  // Replaced by UserPaper. Kept until the copied data is confirmed; do not use.
-  todoPastPapers      String[] @default([])
-  completedPastPapers String[] @default([])
-
-  papers UserPaper[]
+  papers        UserPaper[]
 
   @@unique([email])
   @@map("user")
