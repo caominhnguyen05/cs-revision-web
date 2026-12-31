@@ -21,12 +21,12 @@ import java.util.Date;
 import java.util.List;
 
 /** Stands in for the Next.js app: publishes keys and signs tokens. */
-final class TokenIssuer implements AutoCloseable {
+public final class TokenIssuer implements AutoCloseable {
 
 	private final HttpServer server;
 	private volatile List<JWK> published = List.of();
 
-	TokenIssuer() throws IOException {
+	public TokenIssuer() throws IOException {
 		server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
 		server.createContext("/api/auth/jwks", exchange -> {
 			byte[] body = new JWKSet(published).toString(true).getBytes(StandardCharsets.UTF_8);
@@ -38,16 +38,16 @@ final class TokenIssuer implements AutoCloseable {
 		server.start();
 	}
 
-	String url() {
+	public String url() {
 		return "http://127.0.0.1:" + server.getAddress().getPort();
 	}
 
-	void publish(JWK... keys) {
+	public void publish(JWK... keys) {
 		published = List.of(keys);
 	}
 
 	/** Claims the API accepts. Tests change one of them at a time. */
-	JWTClaimsSet.Builder validClaims() {
+	public JWTClaimsSet.Builder validClaims() {
 		Instant now = Instant.now();
 		return new JWTClaimsSet.Builder()
 				.issuer(url())
@@ -57,11 +57,11 @@ final class TokenIssuer implements AutoCloseable {
 				.expirationTime(Date.from(now.plusSeconds(300)));
 	}
 
-	static ECKey newKey(String id) throws JOSEException {
+	public static ECKey newKey(String id) throws JOSEException {
 		return new ECKeyGenerator(Curve.P_256).keyID(id).generate();
 	}
 
-	static String sign(JWTClaimsSet claims, ECKey key) throws JOSEException {
+	public static String sign(JWTClaimsSet claims, ECKey key) throws JOSEException {
 		return sign(claims, JWSAlgorithm.ES256, key.getKeyID(), new ECDSASigner(key));
 	}
 
