@@ -41,6 +41,11 @@ Each numbered change should be independently reviewable and deployable. Keep the
 
 ### 2. Establish Spring and hand migration ownership to Flyway
 
+- Choose the host for the Spring service before writing its container image or deployment configuration, and record the decision in an ADR. Prefer a region in or near Frankfurt, because the Next.js functions run in `fra1` and Neon in `eu-central-1`, and every progress request will cross between all three. Compare:
+  - behavior when idle: whether the service stops, and the measured time to the first response afterwards
+  - memory limits against the running application's actual use
+  - monthly cost, HTTPS, secret storage, health checks and rollback
+  - a separate staging service for previews
 - Add a health endpoint and a database readiness check. Add a local start script and a container image. Pin a supported Spring Boot release and compatible dependencies. Configure bounded connection pools, UTC timestamp handling, connect/query timeouts and TLS for Neon. Document server-only configuration in examples with placeholders.
 - Freeze Prisma migration changes at the verified cutoff. Build `backend/src/main/resources/db/migration/V1__existing_schema.sql` from a clean database at that revision. Include final tables, enum types, quoted identifiers, indexes, foreign keys, delete rules, TODO date check and all 210 catalogue rows. Exclude personal data, credentials and migration metadata. Preserve the original SQL files unchanged as a read-only archive outside Flyway's scan path.
 - **Empty database** — apply V1 onward. Compare the schema and catalogue against the legacy fixture, excluding migration bookkeeping. Check that timestamps and required fields previously supplied by Prisma are supplied by the new writers.
@@ -49,11 +54,20 @@ Each numbered change should be independently reviewable and deployable. Keep the
 
 ### 3. Connect authenticated requests
 
+This is the riskiest step, because a mistake can sign users out or lock them out. Deliver it as two pull requests, and deploy and check the first before starting the second. A sign-in failure then points to one change.
+
+**3a. Replace the Better Auth database adapter**
+
 - Switch `lib/auth.ts` to Better Auth's shared `pg` pool using the existing table and field names. Keep the auth version, secret, origin, cookie configuration, provider IDs, callbacks, name limit and database-backed rate limits stable. Verify existing password hashes, timestamps, account links and rate-limit counters work through the new adapter.
+- Prove that a pre-switch session still opens the same profile, sign-out invalidates it, existing password login works and an expired session is rejected. Check Google and GitHub login and linking with dedicated staging credentials. CI uses isolated fixtures for provider responses.
+- Keep Prisma for progress queries until step 4. Roll back by redeploying the previous version; this change alters no tables.
+
+**3b. Issue and verify API tokens**
+
 - Add the [Better Auth JWT plugin](https://better-auth.com/docs/plugins/jwt) and its signing-key table via an additive V2 Flyway migration. Configure an explicit issuer, API-specific audience, short lifetime and a signing algorithm supported by both services. Limit claims to the existing user ID and required token metadata.
 - Use the incoming validated session in Next.js server code to obtain an API token. Send it only to the configured Spring origin as a bearer token. Keep it out of page props, browser storage, caches and logs. Check plugin response headers and token endpoints for unintended browser exposure.
 - Configure [Spring Security](https://docs.spring.io/spring-security/reference/servlet/oauth2/resource-server/jwt.html) with a fixed trusted JWKS URL, allowed algorithm, issuer, audience, expiry and nonempty subject validation. Test key rotation and rejection of invalid tokens. Keep private responses uncached. After sign-out the app must stop issuing requests for that session. A previously issued token can remain valid until expiry, so keep its lifetime short and test that boundary.
-- Prove that a pre-switch session still opens the same profile, sign-out invalidates it, existing password login works and an expired session is rejected. Check Google and GitHub login and linking with dedicated staging credentials. CI uses isolated fixtures for provider responses.
+- Repeat the session and sign-in checks from 3a after adding the plugin.
 
 ### 4. Move progress to Spring
 
@@ -74,13 +88,13 @@ Each numbered change should be independently reviewable and deployable. Keep the
 - Replace Playwright's Prisma startup command with a local-only test launcher. Validate both services' database targets before migrating or inserting fixtures. Start disposable PostgreSQL, migrate, start Spring, wait for readiness, then start the Next production build and run Chromium. Keep test ports, origins and signing-key discovery consistent. Tear down owned processes on failure.
 - Update GitHub Actions to run Java verification, fresh-install and upgrade checks, npm lint/unit/build and full-stack Playwright. Use the existing PostgreSQL service and no production secrets. Ensure the frontend builds without a live API. Test the same sequence on a clean checkout.
 - After the rollback window, remove the temporary switch, old data access, `lib/prisma.ts`, active Prisma schema, CLI/client dependencies, generation hook and obsolete configuration. Regenerate the lockfile. Check tracked source, scripts and CI for remaining executable Prisma references. Keep historical migration records.
-- Update README, architecture, ADRs, contributor and agent instructions, environment examples and deployment commands. Include exact local setup, test, migration, backup and restore steps. Document the Java service host, preview isolation, cold-start behavior and operating cost before choosing a host.
+- Update README, architecture, ADRs, contributor and agent instructions, environment examples and deployment commands. Include exact local setup, test, migration, backup and restore steps. Document preview isolation and the host's measured cold-start behavior and operating cost.
 
 ## Release and rollback
 
 1. Rehearse the complete upgrade and rollback locally with synthetic data. Use a separate staging service and database for previews. Keep production credentials out of previews and CI.
 2. Have the database owner verify a restorable backup, target database, schema cutoff and catalogue parity before the explicit production handoff. Record migration versions and aggregate counts. Apply only compatible additions while the previous build may still serve traffic.
-3. Deploy Spring first and verify readiness. Roll out the auth adapter, progress and catalogue changes in order. Check sign-in failures, API errors, latency and connection usage after each step. Compare existing saved lists through authorized read-only checks. Stop on any unexplained mismatch.
+3. Deploy Spring first and verify readiness. Roll out the auth adapter, API tokens, progress and catalogue changes in order. Check sign-in failures, API errors, latency and connection usage after each step. Compare existing saved lists through authorized read-only checks. Stop on any unexplained mismatch.
 4. On regression, revert the affected app release or switch back to the previous writer. Keep compatible tables and data in place. Keep Flyway in charge of migrations. Reconcile any affected writes before reopening traffic. Reserve restore for confirmed data loss under a separate recovery decision.
 5. Remove fallback code only after the production checks pass and rollback has been rehearsed. Retain the last compatible deployable artifacts.
 
