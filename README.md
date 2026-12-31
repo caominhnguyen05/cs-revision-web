@@ -69,6 +69,8 @@ The default connection is `postgresql://postgres:postgres@127.0.0.1:5432/cs_revi
 
 - [Architecture](docs/architecture.md)
 - [Architecture decision records](docs/adr/)
+- [Feature specs](docs/specs/)
+- [Implementation plans](docs/plans/)
 - [Contributing](CONTRIBUTING.md)
 - [Guide for AI agents](AGENTS.md)
 
