@@ -74,5 +74,4 @@ The default connection is `postgresql://postgres:postgres@127.0.0.1:5432/cs_revi
 
 The project is being restructured. Planned work, in order:
 
-1. Cache public pages
-2. Add score tracking and progress analytics
+1. Add score tracking and progress analytics
