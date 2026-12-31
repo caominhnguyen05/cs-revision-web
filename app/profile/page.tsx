@@ -1,13 +1,10 @@
-import { auth } from "@/lib/auth";
+import { getSession } from "@/lib/session";
 import DashboardClientPage from "./profile-dashboard";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getPastPaperLists } from "@/lib/actions/paper-actions";
 
 export default async function DashboardPage() {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const session = await getSession();
 
   if (!session) {
     redirect("/auth");
