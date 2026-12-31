@@ -2,22 +2,38 @@
 
 import { revalidatePath } from "next/cache";
 import { auth } from "../auth";
-import { PrismaClient } from "@prisma/client";
+import { prisma } from "../prisma";
+import { isKnownPaperId } from "../paper-utils";
 import { headers } from "next/headers";
 
-const prisma = new PrismaClient();
-
-export const getPastPaperLists = async () => {
+const requireUserId = async () => {
   const session = await auth.api.getSession({
     headers: await headers(),
   });
-
   if (!session?.user) {
     throw new Error("Not authenticated");
   }
+  return session.user.id;
+};
+
+// Server actions are public endpoints, so the declared types are not enforced.
+const assertKnownPaper = (paperId: unknown) => {
+  if (!isKnownPaperId(paperId)) {
+    throw new Error("Unknown paper");
+  }
+};
+
+const assertString = (paperId: unknown) => {
+  if (typeof paperId !== "string") {
+    throw new Error("Invalid paper ID");
+  }
+};
+
+export const getPastPaperLists = async () => {
+  const userId = await requireUserId();
 
   const userWithPapers = await prisma.user.findUnique({
-    where: { id: session.user.id },
+    where: { id: userId },
     select: {
       todoPastPapers: true,
       completedPastPapers: true,
@@ -30,22 +46,18 @@ export const getPastPaperLists = async () => {
 };
 
 export const addTodoPaper = async (paperId: string) => {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-  if (!session?.user) {
-    throw new Error("Not authenticated");
-  }
+  const userId = await requireUserId();
+  assertKnownPaper(paperId);
 
   await prisma.$transaction(async (tx) => {
     const user = await tx.user.findUnique({
-      where: { id: session.user.id },
+      where: { id: userId },
       select: { todoPastPapers: true },
     });
 
     if (user && !user.todoPastPapers.includes(paperId)) {
       await tx.user.update({
-        where: { id: session.user.id },
+        where: { id: userId },
         data: {
           todoPastPapers: {
             push: paperId,
@@ -59,16 +71,12 @@ export const addTodoPaper = async (paperId: string) => {
 };
 
 export const completePaper = async (paperId: string) => {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-  if (!session?.user) {
-    throw new Error("Not authenticated");
-  }
+  const userId = await requireUserId();
+  assertKnownPaper(paperId);
 
   await prisma.$transaction(async (tx) => {
     const user = await tx.user.findUnique({
-      where: { id: session.user.id },
+      where: { id: userId },
       select: { todoPastPapers: true, completedPastPapers: true },
     });
 
@@ -81,7 +89,7 @@ export const completePaper = async (paperId: string) => {
       : [...user.completedPastPapers, paperId];
 
     await tx.user.update({
-      where: { id: session.user.id },
+      where: { id: userId },
       data: {
         todoPastPapers: newTodoList,
         completedPastPapers: newCompletedList,
@@ -94,15 +102,11 @@ export const completePaper = async (paperId: string) => {
 
 // Action to remove a paper from the todo list
 export const removeTodoPaper = async (paperId: string) => {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-  if (!session?.user) {
-    throw new Error("Not authenticated");
-  }
+  const userId = await requireUserId();
+  assertString(paperId);
 
   const user = await prisma.user.findUnique({
-    where: { id: session.user.id },
+    where: { id: userId },
     select: { todoPastPapers: true },
   });
 
@@ -111,7 +115,7 @@ export const removeTodoPaper = async (paperId: string) => {
   const newTodoList = user.todoPastPapers.filter((p) => p !== paperId);
 
   await prisma.user.update({
-    where: { id: session.user.id },
+    where: { id: userId },
     data: { todoPastPapers: newTodoList },
   });
 
@@ -119,15 +123,11 @@ export const removeTodoPaper = async (paperId: string) => {
 };
 
 export const removeCompletedPaper = async (paperId: string) => {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-  if (!session?.user) {
-    throw new Error("Not authenticated");
-  }
+  const userId = await requireUserId();
+  assertString(paperId);
 
   const user = await prisma.user.findUnique({
-    where: { id: session.user.id },
+    where: { id: userId },
     select: { completedPastPapers: true },
   });
 
@@ -138,7 +138,7 @@ export const removeCompletedPaper = async (paperId: string) => {
   );
 
   await prisma.user.update({
-    where: { id: session.user.id },
+    where: { id: userId },
     data: { completedPastPapers: newCompletedList },
   });
 };

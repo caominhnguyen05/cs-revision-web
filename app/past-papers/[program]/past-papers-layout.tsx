@@ -71,7 +71,9 @@ export default function PastPapersLayoutPage({
 
   const seriesList = getAvailableSeries(program);
   const activeSeriesSlug =
-    seriesParam || (seriesList.length > 0 ? seriesList[0].slug : "");
+    seriesList.find((s) => s.slug === seriesParam)?.slug ??
+    seriesList[0]?.slug ??
+    "";
   const [papers, setPapers] = useState<Paper[]>([]);
 
   const [paperLists, setPaperLists] = useState<PaperLists>({

@@ -15,7 +15,13 @@ export default async function DashboardPage() {
 
   const paperLists = await getPastPaperLists();
 
+  // Pass only what the page shows: the full session includes the session token.
+  const { name, email, image } = session.user;
+
   return (
-    <DashboardClientPage session={session} initialPaperLists={paperLists} />
+    <DashboardClientPage
+      user={{ name, email, image }}
+      initialPaperLists={paperLists}
+    />
   );
 }

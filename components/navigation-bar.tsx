@@ -5,9 +5,6 @@ import { Menu, Code, User } from "lucide-react";
 import { useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { auth } from "@/lib/auth";
-
-type Session = typeof auth.$Infer.Session;
 
 const navItems = [
   { label: "Past Papers", href: "/past-papers" },
@@ -16,7 +13,7 @@ const navItems = [
   { label: "Revision Notes", href: "/revision-notes" },
 ];
 
-export default function Navbar({ session }: { session: Session | null }) {
+export default function Navbar({ isSignedIn }: { isSignedIn: boolean }) {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
@@ -42,7 +39,7 @@ export default function Navbar({ session }: { session: Session | null }) {
             </Link>
           ))}
 
-          {session && (
+          {isSignedIn && (
             <Link href="/profile">
               <Button variant="outline" className="ml-4 cursor-pointer">
                 <User className="h-4 w-4 mr-1.5" />
@@ -51,7 +48,7 @@ export default function Navbar({ session }: { session: Session | null }) {
             </Link>
           )}
 
-          {!session && (
+          {!isSignedIn && (
             <Link href="/auth">
               <Button
                 variant="outline"
@@ -91,7 +88,7 @@ export default function Navbar({ session }: { session: Session | null }) {
             </Link>
           ))}
 
-          {session ? (
+          {isSignedIn ? (
             <Link
               href="/profile"
               onClick={() => setIsOpen(false)}

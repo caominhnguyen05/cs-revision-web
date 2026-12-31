@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { auth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -16,6 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 import ProfileSidebar from "./profile-sidebar";
+import type { ProfileUser } from "./types";
 import {
   SidebarInset,
   SidebarProvider,
@@ -26,24 +26,20 @@ import { getPastPaperLists } from "@/lib/actions/paper-actions";
 import CompletedPastPapersTab from "./completed-papers-tab";
 import TodoPastPapersTab from "./todo-papers-tab";
 
-type Session = typeof auth.$Infer.Session;
-type UserData = Session["user"];
-
 type PaperLists = {
   todo: string[];
   completed: string[];
 };
 
 export default function DashboardClientPage({
-  session,
+  user,
   initialPaperLists,
 }: {
-  session: Session;
+  user: ProfileUser;
   initialPaperLists: PaperLists;
 }) {
   const [activeTab, setActiveTab] = useState("profile");
   const [paperLists, setPaperLists] = useState(initialPaperLists);
-  const user = session.user;
 
   const refreshLists = async () => {
     const lists = await getPastPaperLists();
@@ -113,7 +109,7 @@ export default function DashboardClientPage({
   );
 }
 
-function ProfileTab({ user }: { user: UserData }) {
+function ProfileTab({ user }: { user: ProfileUser }) {
   return (
     <div className="grid gap-6">
       <div>
