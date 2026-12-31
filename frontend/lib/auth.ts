@@ -1,7 +1,6 @@
 import { APIError, betterAuth } from "better-auth";
-import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
-import { prisma } from "./prisma";
+import { authPool } from "./auth-db";
 
 const MAX_NAME_LENGTH = 100;
 
@@ -14,7 +13,7 @@ const assertNameLength = (name?: string) => {
 };
 
 export const auth = betterAuth({
-  database: prismaAdapter(prisma, { provider: "postgresql" }),
+  database: authPool,
   emailAndPassword: {
     enabled: true,
   },

@@ -75,7 +75,7 @@ npm run build
 npm run test:e2e
 ```
 
-`frontend/tests/e2e/baseline` lists every paper and link the site shows. After an intended catalogue change, update it with `npm run test:e2e -- catalogue --update-snapshots` and review the diff.
+`frontend/tests/e2e/baseline` lists every paper and link the site shows. After an intended catalogue change, update it with `npm run test:e2e -- catalogue --update-snapshots` and review the diff. `mock-oauth.mjs` answers for Google and GitHub, so no test contacts them.
 
 Run the `flyway:migrate` line again after pulling new migrations. [Database migrations](docs/database-migrations.md#commands) shows what to put in `.env.flyway`.
 

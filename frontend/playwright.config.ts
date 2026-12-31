@@ -34,6 +34,10 @@ export default defineConfig({
     timeout: 60_000,
     env: {
       DATABASE_URL: databaseUrl,
+      // Answers for Google and GitHub, so no test contacts them.
+      NODE_OPTIONS: "--import=./tests/e2e/mock-oauth.mjs",
+      // Not UTC, so a date stored or read in local time fails a test.
+      TZ: "Asia/Ho_Chi_Minh",
       BETTER_AUTH_URL: baseURL,
       BETTER_AUTH_SECRET: "e2e-only-secret-do-not-use-in-production",
       GITHUB_CLIENT_ID: "e2e-placeholder",
