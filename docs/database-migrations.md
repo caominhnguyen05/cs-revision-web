@@ -32,6 +32,7 @@ Every command prints the database it connects to. Check that line before trustin
 2. If the Next.js app uses the new tables, update `frontend/prisma/schema.prisma` to match and run `npx prisma generate`.
 3. Run `./mvnw verify` in `backend/` and the end-to-end tests in `frontend/`.
 4. Keep the change compatible with the version that is live, because the migration and the deployment do not happen at the same moment.
+5. Migrate production before deploying code that needs the change. For tables used by Better Auth this is critical: if one is missing, it refuses every request, including sign-in.
 
 ## Databases that Prisma built
 

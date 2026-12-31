@@ -84,6 +84,19 @@ model RateLimit {
   @@map("rateLimit")
 }
 
+// Used by the Better Auth JWT plugin through lib/auth-db.ts, not through Prisma.
+model Jwks {
+  id         String    @id
+  publicKey  String
+  privateKey String
+  createdAt  DateTime
+  expiresAt  DateTime?
+  alg        String?
+  crv        String?
+
+  @@map("jwks")
+}
+
 enum ExamProgram {
   A_LEVEL
   IGCSE

@@ -54,6 +54,7 @@ The target is a feature-based `src/` layout ([ADR 0001](docs/adr/0001-feature-ba
 - Never commit, print or log secrets or `.env` contents
 - Sign in, sign up and sign out through `lib/auth-client.ts`. Calling `auth.api` for these from a server action skips rate limiting
 - Keep OAuth account linking checks enabled
+- In the API, take the user ID only from the verified token, never from the request
 - Ask before adding a dependency
 
 ## Git
