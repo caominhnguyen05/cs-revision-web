@@ -18,6 +18,15 @@ spring:
   jdbc:
     template:
       query-timeout: 10s
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # The Next.js app signs the tokens. AUTH_URL is its BETTER_AUTH_URL.
+          issuer-uri: ${AUTH_URL:http://localhost:3000}
+          jwk-set-uri: ${AUTH_URL:http://localhost:3000}/api/auth/jwks
+          audiences: cs-revision-api
+          jws-algorithms: ES256
 
 server:
   port: ${PORT:8080}

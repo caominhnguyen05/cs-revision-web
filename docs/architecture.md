@@ -4,7 +4,7 @@
 
 One Next.js application on Vercel, with PostgreSQL on Neon. The application is in `frontend/`, and paths in this document are relative to it. Vercel uses `frontend` as its root directory.
 
-A Spring Boot API is being added in `backend/` ([plan](plans/2026-12-31-spring-boot-migration.md), [hosting](adr/0003-render-for-the-backend.md)). So far it only has health checks, and nothing calls it.
+A Spring Boot API is being added in `backend/` ([plan](plans/2026-12-31-spring-boot-migration.md), [hosting](adr/0003-render-for-the-backend.md)). So far it only has health checks and nothing calls it. Every other request needs a signed token ([ADR 0005](adr/0005-short-lived-api-tokens.md)).
 
 ```mermaid
 flowchart LR
