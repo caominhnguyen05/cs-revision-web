@@ -22,4 +22,4 @@ Option 2. One row per user and paper, so a paper cannot be both to-do and comple
 - Scores can be added as a column, and attempts later as one more table.
 - Until the past papers page reads from the database, new papers go in both `lib/papers-data.ts` and a migration. A test fails if they differ.
 - Completion dates from before this change are unknown and stay empty.
-- The old columns remain until the copied data is confirmed, then a later migration drops them.
+- The old columns were dropped by the `drop_old_progress_columns` migration once the copied data was confirmed.

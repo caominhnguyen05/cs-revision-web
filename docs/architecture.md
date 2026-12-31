@@ -25,7 +25,7 @@ flowchart LR
 
 - **Accounts and sessions:** `User`, `Session`, `Account`, `Verification`, managed by Better Auth.
 - **Rate limits:** `RateLimit`, shared by all server instances.
-- **Progress:** `UserPaper`, one row per user and paper with a `TODO` or `COMPLETED` status. All reads and writes go through `lib/progress.ts`. The old array columns on `User` are unused and will be dropped.
+- **Progress:** `UserPaper`, one row per user and paper with a `TODO` or `COMPLETED` status. All reads and writes go through `lib/progress.ts`.
 - **Paper catalogue:** `Paper`, with IDs such as `9618_s24_qp_11`. The screens still read the same list from `lib/papers-data.ts`; a test keeps the two in sync. PDFs are linked, not stored.
 
 ## Known limitations and direction
