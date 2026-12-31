@@ -1,0 +1,45 @@
+spring:
+  application:
+    name: cs-revision-backend
+  config:
+    # Local settings only. Deployed services use environment variables.
+    import: "optional:file:.env[.properties]"
+  datasource:
+    hikari:
+      maximum-pool-size: 5
+      # Close idle connections, so that Neon can suspend an unused database.
+      minimum-idle: 0
+      idle-timeout: 60000 # milliseconds
+      connection-timeout: 5000 # milliseconds
+      data-source-properties:
+        connectTimeout: 5 # seconds
+        socketTimeout: 15 # seconds
+        ApplicationName: cs-revision-backend
+  jdbc:
+    template:
+      query-timeout: 10s
+
+server:
+  port: ${PORT:8080}
+
+management:
+  endpoints:
+    access:
+      default: none
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      access: read-only
+      show-details: never
+      probes:
+        enabled: true
+      group:
+        # Is the application running? Does not use the database, so an outage
+        # there does not make the host restart a healthy application.
+        liveness:
+          include: livenessState
+        # Can it serve requests? Needs the database.
+        readiness:
+          include: readinessState,db

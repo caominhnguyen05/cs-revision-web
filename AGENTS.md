@@ -9,11 +9,13 @@ Run these in `frontend/`.
 - `npm ci` installs dependencies and generates the Prisma client
 - `npm run lint`, `npm test` and `npm run build` must pass before a pull request
 - `npm run test:e2e` runs Playwright against the production build and a local test database (see the README)
+- In `backend/`, `./mvnw verify` builds and tests the Spring Boot API. It needs JDK 21 and the local test database
 - Add or update tests when behaviour changes. Do not weaken a test to make it pass
 
 ## Layout
 
 - `frontend/` the Next.js app. Paths in this guide are relative to it unless they start with `docs/`
+- `backend/` the Spring Boot API (Java 21, Maven, JDBC without an ORM), organized by feature. The site does not use it yet
 - `docs/` architecture, decisions, specs and plans
 
 Inside `frontend/`:
