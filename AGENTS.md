@@ -5,8 +5,9 @@ CS Revision Hub: a Next.js 15 App Router app for Cambridge Computer Science past
 ## Commands
 
 - `npm ci` installs dependencies and generates the Prisma client
-- `npm run lint` and `npm run build` must both pass before a pull request
-- There is no test suite yet. Do not claim behaviour is tested; say how you checked it
+- `npm run lint`, `npm test` and `npm run build` must pass before a pull request
+- `npm run test:e2e` runs Playwright against the production build and a local test database (see the README)
+- Add or update tests when behaviour changes. Do not weaken a test to make it pass
 
 ## Layout
 
@@ -14,6 +15,7 @@ CS Revision Hub: a Next.js 15 App Router app for Cambridge Computer Science past
 - `components/` shared components; `components/ui/` is shadcn/ui
 - `lib/` auth, server actions, helpers and the paper catalogue
 - `prisma/` schema and migrations
+- `lib/*.test.ts` unit tests, next to the code; `tests/e2e/` Playwright tests
 
 The target is a feature-based `src/` layout ([ADR 0001](docs/adr/0001-feature-based-structure.md)). Move code only as part of a task that asks for it, one feature per pull request.
 
