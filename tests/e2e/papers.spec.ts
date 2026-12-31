@@ -30,6 +30,9 @@ test("a student can plan, complete and unmark a paper", async ({
   // Reload to prove the change was saved, not just shown.
   await page.reload();
   await page.getByRole("button", { name: "Completed Papers" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Completed Papers"
+  );
   await expect(page.getByText(PAPER_ID, { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Unmark Completed" }).click();
   await expect(page.getByText("No completed papers yet")).toBeVisible();

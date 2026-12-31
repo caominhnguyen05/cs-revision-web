@@ -27,10 +27,10 @@ export default function CompletedPastPapersTab({
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">
-            Todo Past Papers
+            Completed Papers
           </h1>
           <p className="text-muted-foreground">
-            Past papers you&apos;ve scheduled to complete.
+            Past papers you&apos;ve finished.
           </p>
         </div>
 
