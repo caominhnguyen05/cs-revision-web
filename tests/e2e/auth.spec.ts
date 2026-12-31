@@ -64,7 +64,7 @@ test("the session token is not included in page HTML", async ({
   page,
   baseURL,
 }) => {
-  await signUp(page, baseURL!);
+  const user = await signUp(page, baseURL!);
   const cookies = await page.context().cookies();
   const cookie = cookies.find((c) => c.name.endsWith("session_token"))!;
   expect(cookie.httpOnly).toBe(true);
@@ -72,7 +72,8 @@ test("the session token is not included in page HTML", async ({
 
   for (const path of ["/", "/profile", "/past-papers/igcse"]) {
     const html = await (await page.request.get(path)).text();
-    expect(html, path).toContain("My Profile");
     expect(html, path).not.toContain(token);
+    // Shows that the profile page really was rendered for this user.
+    if (path === "/profile") expect(html).toContain(user.email);
   }
 });

@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { Menu, Code, User } from "lucide-react";
+import { Menu, Code } from "lucide-react";
 import { useState } from "react";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { AccountLink } from "@/components/account-link";
+import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const navItems = [
@@ -13,7 +14,7 @@ const navItems = [
   { label: "Revision Notes", href: "/revision-notes" },
 ];
 
-export default function Navbar({ isSignedIn }: { isSignedIn: boolean }) {
+export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
@@ -39,26 +40,7 @@ export default function Navbar({ isSignedIn }: { isSignedIn: boolean }) {
             </Link>
           ))}
 
-          {isSignedIn && (
-            <Link href="/profile">
-              <Button variant="outline" className="ml-4 cursor-pointer">
-                <User className="h-4 w-4 mr-1.5" />
-                My Profile
-              </Button>
-            </Link>
-          )}
-
-          {!isSignedIn && (
-            <Link href="/auth">
-              <Button
-                variant="outline"
-                className="ml-4 bg-white cursor-pointer"
-              >
-                <User className="h-4 w-4 mr-1.5" />
-                Sign In
-              </Button>
-            </Link>
-          )}
+          <AccountLink className="ml-4 w-32" />
         </div>
 
         {/* Mobile menu button */}
@@ -88,35 +70,10 @@ export default function Navbar({ isSignedIn }: { isSignedIn: boolean }) {
             </Link>
           ))}
 
-          {isSignedIn ? (
-            <Link
-              href="/profile"
-              onClick={() => setIsOpen(false)}
-              className="w-full"
-            >
-              <Button
-                variant="outline"
-                className="w-full mt-2 cursor-pointer flex items-center justify-center"
-              >
-                <User className="h-4 w-4 mr-1.5" />
-                My Profile
-              </Button>
-            </Link>
-          ) : (
-            <Link
-              href="/auth"
-              onClick={() => setIsOpen(false)}
-              className="w-full"
-            >
-              <Button
-                variant="outline"
-                className="w-full mt-2 bg-white cursor-pointer flex items-center justify-center"
-              >
-                <User className="h-4 w-4 mr-1.5" />
-                Sign In
-              </Button>
-            </Link>
-          )}
+          <AccountLink
+            className="mt-2 w-full"
+            onClick={() => setIsOpen(false)}
+          />
         </div>
       )}
     </nav>
