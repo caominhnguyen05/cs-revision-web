@@ -23,3 +23,5 @@ Use a short imperative subject, such as `Add grade threshold viewer`. Explain wh
 ## Setup
 
 See the [README](README.md#getting-started).
+
+Use npm 10 or npm 12 when changing dependencies. npm 11.5 can leave platform binaries out of `package-lock.json`, which makes `npm ci` fail in CI.
