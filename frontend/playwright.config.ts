@@ -24,8 +24,8 @@ const appEnv = {
   GOOGLE_CLIENT_SECRET: "e2e-placeholder",
 };
 
-// Tests that import server code use these too. Without them, Prisma would read
-// DATABASE_URL from .env, which may point to a real database.
+// Tests that import server code use these too. Without them, it could
+// read DATABASE_URL from .env, which may point to a real database.
 Object.assign(process.env, appEnv);
 
 const java = process.env.JAVA_HOME

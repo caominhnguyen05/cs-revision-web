@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { prisma } from "../../lib/prisma";
+import { setSessionExpiry, sql } from "./database";
 import { expect, signUp, test } from "./fixtures";
 
 const SERIES = "/past-papers/igcse?series=2024-mj";
@@ -66,10 +66,7 @@ test("an expired session cannot open the profile or save a paper", async ({
 }) => {
   const { email } = await signUp(page, baseURL!);
   await page.goto(SERIES);
-  await prisma.session.updateMany({
-    where: { user: { email } },
-    data: { expiresAt: new Date(Date.now() - 1000) },
-  });
+  await setSessionExpiry(email, -1);
 
   await paperCard(page, "11")
     .getByRole("button", { name: "Add to To-do" })
@@ -77,7 +74,10 @@ test("an expired session cannot open the profile or save a paper", async ({
   await expect(
     page.getByText("Failed to add paper. Please try again.")
   ).toBeVisible();
-  expect(await prisma.userPaper.count({ where: { user: { email } } })).toBe(0);
+  const saved = await sql`
+    SELECT 1 FROM "user_paper"
+    JOIN "user" ON "user"."id" = "userId" WHERE "email" = ${email}`;
+  expect(saved).toEqual([]);
 
   await page.goto("/profile");
   await expect(page).toHaveURL("/auth");

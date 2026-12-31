@@ -23,4 +23,4 @@ Option 3, through the Flyway Maven plugin. V1 recreates the schema and the paper
 - A baseline is refused unless the database matches version 1.
 - Tests build one database from the Prisma files and one from V1, and require both to match.
 - The end-to-end tests run on a database that Flyway built, so local runs also need JDK 21.
-- `frontend/prisma/schema.prisma` must be kept in step by hand until Prisma is removed.
+- Prisma has since been removed. Its migrations stay in the backend's test resources, unchanged, so that the comparison keeps running.

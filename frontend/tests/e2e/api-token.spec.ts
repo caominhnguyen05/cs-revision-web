@@ -1,7 +1,7 @@
 import { createPublicKey, verify } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { auth } from "../../lib/auth";
-import { prisma } from "../../lib/prisma";
+import { setSessionExpiry, sql } from "./database";
 import { expect, signUp, test } from "./fixtures";
 
 // These tests replace the signing key, so they must not overlap.
@@ -42,7 +42,8 @@ test("a token holds only the user ID and expires after five minutes", async ({
   baseURL,
 }) => {
   const { email } = await signUp(page, baseURL!);
-  const user = await prisma.user.findUniqueOrThrow({ where: { email } });
+  const [user] = await sql<{ id: string }>`
+    SELECT "id" FROM "user" WHERE "email" = ${email}`;
 
   const token = await createToken(page);
   const [header, payload] = token.split(".").slice(0, 2).map(decode);
@@ -87,10 +88,7 @@ test("signed-out and expired sessions cannot create a token", async ({
   await expect(createToken(page)).rejects.toThrow();
 
   const { email } = await signUp(page, baseURL!);
-  await prisma.session.updateMany({
-    where: { user: { email } },
-    data: { expiresAt: new Date(Date.now() - 1000) },
-  });
+  await setSessionExpiry(email, -1);
   await expect(createToken(page)).rejects.toThrow();
 });
 
@@ -102,19 +100,19 @@ test("an expired signing key is replaced and still published for a day", async (
   const keyIdOf = (token: string) => decode(token.split(".")[0]).kid;
   const oldKey = keyIdOf(await createToken(page));
 
-  const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000);
-  await prisma.jwks.updateMany({ data: { expiresAt: hoursAgo(1) } });
+  await sql`
+    UPDATE "jwks" SET "expiresAt" = now() AT TIME ZONE 'UTC' - interval '1 hour'`;
   const newKey = keyIdOf(await createToken(page));
   expect(newKey).not.toBe(oldKey);
   const published = (await publicKeys(page)).map(({ kid }) => kid);
   expect(published).toEqual(expect.arrayContaining([oldKey, newKey]));
 
-  await prisma.jwks.update({
-    where: { id: oldKey },
-    data: { expiresAt: hoursAgo(25) },
-  });
+  await sql`
+    UPDATE "jwks" SET "expiresAt" = now() AT TIME ZONE 'UTC' - interval '25 hours'
+    WHERE "id" = ${oldKey}`;
   expect((await publicKeys(page)).map(({ kid }) => kid)).not.toContain(oldKey);
 
-  const stored = await prisma.jwks.findUniqueOrThrow({ where: { id: newKey } });
+  const [stored] = await sql<{ privateKey: string }>`
+    SELECT "privateKey" FROM "jwks" WHERE "id" = ${newKey}`;
   expect(stored.privateKey).not.toContain('"d"');
 });

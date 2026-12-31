@@ -1,9 +1,6 @@
 import type { Page } from "@playwright/test";
-import { prisma } from "../../lib/prisma";
+import { setSessionExpiry, sql } from "./database";
 import { expect, newUser, signUp, test } from "./fixtures";
-
-const MINUTE = 60_000;
-const DAY = 24 * 60 * MINUTE;
 
 type Provider = "github" | "google";
 type Profile = { id: string; name: string; email: string; verified: boolean };
@@ -36,11 +33,11 @@ const newProfile = (email = newUser().email): Profile => ({
 });
 
 const accountsOf = async (email: string) => {
-  const user = await prisma.user.findUniqueOrThrow({
-    where: { email },
-    include: { accounts: { orderBy: { providerId: "asc" } } },
-  });
-  return user.accounts.map((account) => account.providerId);
+  const accounts = await sql<{ providerId: string }>`
+    SELECT "providerId" FROM "account"
+    JOIN "user" ON "user"."id" = "userId"
+    WHERE "email" = ${email} ORDER BY "providerId"`;
+  return accounts.map(({ providerId }) => providerId);
 };
 
 for (const provider of ["github", "google"] as const) {
@@ -73,10 +70,7 @@ for (const provider of ["github", "google"] as const) {
     await expect(page).toHaveURL(/\/auth\?error=account_not_linked/);
     expect(await accountsOf(email)).toEqual(["credential"]);
 
-    await prisma.user.update({
-      where: { email },
-      data: { emailVerified: true },
-    });
+    await sql`UPDATE "user" SET "emailVerified" = true WHERE "email" = ${email}`;
     await providerSignIn(page, baseURL!, provider, {
       ...profile,
       verified: false,
@@ -91,35 +85,36 @@ for (const provider of ["github", "google"] as const) {
 
 test("dates are stored in UTC", async ({ page, baseURL }) => {
   const { email } = await signUp(page, baseURL!);
-  // Prisma always reads these columns as UTC.
-  const user = await prisma.user.findUniqueOrThrow({
-    where: { email },
-    include: { sessions: true, accounts: true },
-  });
-  const [session] = user.sessions;
-  const now = Date.now();
+  // Seconds between each stored date, read as UTC, and the time it should be.
+  const [errors] = await sql<Record<string, number>>`
+    SELECT
+      abs(extract(epoch FROM now() - u."createdAt" AT TIME ZONE 'UTC'))::int AS "userCreated",
+      abs(extract(epoch FROM now() - u."updatedAt" AT TIME ZONE 'UTC'))::int AS "userUpdated",
+      abs(extract(epoch FROM now() - a."createdAt" AT TIME ZONE 'UTC'))::int AS "accountCreated",
+      abs(extract(epoch FROM now() - a."updatedAt" AT TIME ZONE 'UTC'))::int AS "accountUpdated",
+      abs(extract(epoch FROM now() - s."createdAt" AT TIME ZONE 'UTC'))::int AS "sessionCreated",
+      abs(extract(epoch FROM now() - s."updatedAt" AT TIME ZONE 'UTC'))::int AS "sessionUpdated",
+      abs(extract(epoch FROM now() + interval '168 hours'
+        - s."expiresAt" AT TIME ZONE 'UTC'))::int AS "sessionExpires"
+    FROM "user" u
+    JOIN "account" a ON a."userId" = u."id"
+    JOIN "session" s ON s."userId" = u."id"
+    WHERE u."email" = ${email}`;
 
-  for (const row of [user, session, user.accounts[0]]) {
-    expect(Math.abs(now - row.createdAt.getTime())).toBeLessThan(MINUTE);
-    expect(Math.abs(now - row.updatedAt.getTime())).toBeLessThan(MINUTE);
+  expect(Object.keys(errors)).toHaveLength(7);
+  for (const [date, seconds] of Object.entries(errors)) {
+    expect(seconds, date).toBeLessThan(60);
   }
-  const lifetime = session.expiresAt.getTime() - now;
-  expect(Math.abs(lifetime - 7 * DAY)).toBeLessThan(MINUTE);
 });
 
 test("dates are read as UTC", async ({ page, baseURL }) => {
   const { email } = await signUp(page, baseURL!);
-  const setExpiry = (offset: number) =>
-    prisma.session.updateMany({
-      where: { user: { email } },
-      data: { expiresAt: new Date(Date.now() + offset) },
-    });
 
-  await setExpiry(5 * MINUTE);
+  await setSessionExpiry(email, 5);
   await page.goto("/profile");
   await expect(page).toHaveURL("/profile");
 
-  await setExpiry(-5 * MINUTE);
+  await setSessionExpiry(email, -5);
   await page.goto("/profile");
   await expect(page).toHaveURL("/auth");
 });
@@ -132,5 +127,6 @@ test("names over 100 characters are refused", async ({ page, baseURL }) => {
   });
 
   expect(response.status()).toBe(400);
-  expect(await prisma.user.count({ where: { email: user.email } })).toBe(0);
+  const created = await sql`SELECT 1 FROM "user" WHERE "email" = ${user.email}`;
+  expect(created).toEqual([]);
 });

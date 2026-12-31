@@ -24,7 +24,7 @@ src/
   app/            routes only, kept thin
   features/       papers/  progress/  auth/  resources/
   components/ui/  shadcn/ui
-  server/         Prisma client, auth configuration
+  server/         API client, auth configuration
   lib/            small shared helpers
 ```
 
