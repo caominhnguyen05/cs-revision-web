@@ -1,2 +1,2 @@
 # Compared byte for byte, so Windows must not convert the line endings.
-tests/e2e/baseline/* text eol=lf
+frontend/tests/e2e/baseline/* text eol=lf

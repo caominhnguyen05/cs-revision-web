@@ -4,7 +4,7 @@
 
 ## Service boundaries
 
-Keep one repository. Add a single Java 21 application in `backend/` with a Maven wrapper, Spring Web, Spring Security, Spring JDBC, the PostgreSQL driver and Flyway with PostgreSQL support. Use explicit SQL for the existing quoted column names, PostgreSQL enums and conditional progress updates. Organize Java code by feature under `papers` and `progress`, with shared security configuration. Keep the Next.js project at the root.
+Keep one repository. Add a single Java 21 application in `backend/` with a Maven wrapper, Spring Web, Spring Security, Spring JDBC, the PostgreSQL driver and Flyway with PostgreSQL support. Use explicit SQL for the existing quoted column names, PostgreSQL enums and conditional progress updates. Organize Java code by feature under `papers` and `progress`, with shared security configuration. The Next.js project is in `frontend/`. Paths such as `lib/auth.ts` in this plan are relative to it.
 
 | Owner | Responsibilities | Database access |
 | --- | --- | --- |

@@ -20,13 +20,14 @@ Next.js 15 (App Router, Server Actions), React 19, TypeScript, Tailwind CSS 4 wi
 
 ## Getting started
 
-You need Node.js 22 and a PostgreSQL database. Use a development database, never the production one.
+The Next.js app is in [frontend/](frontend/). You need Node.js 22 and a PostgreSQL database. Use a development database, never the production one.
 
 1. Install dependencies:
    ```bash
+   cd frontend
    npm ci
    ```
-2. Create `.env` and `.env.local` using [.env.example](.env.example).
+2. In `frontend/`, create `.env` and `.env.local` using [.env.example](frontend/.env.example).
 3. Create OAuth apps for local use, with these callback URLs:
    - Google: `http://localhost:3000/api/auth/callback/google`
    - GitHub: `http://localhost:3000/api/auth/callback/github`
@@ -40,6 +41,8 @@ You need Node.js 22 and a PostgreSQL database. Use a development database, never
    ```
 
 ## Scripts
+
+Run these in `frontend/`.
 
 | Command | What it does |
 |---|---|
@@ -61,7 +64,7 @@ npm run build
 npm run test:e2e
 ```
 
-`tests/e2e/baseline` lists every paper and link the site shows. After an intended catalogue change, update it with `npm run test:e2e -- catalogue --update-snapshots` and review the diff.
+`frontend/tests/e2e/baseline` lists every paper and link the site shows. After an intended catalogue change, update it with `npm run test:e2e -- catalogue --update-snapshots` and review the diff.
 
 The default connection is `postgresql://postgres:postgres@127.0.0.1:5432/cs_revision_test`. Set `TEST_DATABASE_URL` to use another local database.
 

@@ -1,48 +1,10 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+# Each application has its own .gitignore. These rules cover the whole repository.
 
-# dependencies
-/node_modules
-/.pnp
-.pnp.*
-.yarn/*
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/versions
+# secrets
+.env*
+!.env.example
 
-# testing
-/coverage
-/playwright-report/
-/test-results/
-
-# next.js
-/.next/
-/out/
-
-# production
-/build
-
-# misc
+# tools
+.vercel
 .DS_Store
 *.pem
-
-# debug
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-.pnpm-debug.log*
-
-# env files (can opt-in for committing if needed)
-.env*
-
-# vercel
-.vercel
-
-# typescript
-*.tsbuildinfo
-next-env.d.ts
-
-/lib/generated/prisma
-
-# example env file is safe to commit (no real values)
-!.env.example
