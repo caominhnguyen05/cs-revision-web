@@ -2,6 +2,8 @@ import papersData from "./papers-data";
 
 export type Program = "a-level" | "igcse";
 
+export type Series = { slug: string; displayName: string };
+
 export const isProgram = (value: string): value is Program =>
   value === "a-level" || value === "igcse";
 
@@ -31,7 +33,7 @@ export const parseFileName = (filename: string) => {
   };
 };
 
-export const getAvailableSeries = (program: "a-level" | "igcse") => {
+export const getAvailableSeries = (program: Program): Series[] => {
   const seriesSet = new Set<string>();
 
   papersData.papers
@@ -48,7 +50,7 @@ export const getAvailableSeries = (program: "a-level" | "igcse") => {
       }
     });
 
-  const seriesArray = Array.from(seriesSet).map((s) => JSON.parse(s));
+  const seriesArray: Series[] = Array.from(seriesSet).map((s) => JSON.parse(s));
   seriesArray.sort((a, b) => b.displayName.localeCompare(a.displayName));
 
   return seriesArray;

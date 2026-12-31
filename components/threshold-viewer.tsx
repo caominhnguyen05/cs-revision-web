@@ -1,40 +1,15 @@
 "use client";
 
-import { buildThresholdUrl } from "@/lib/paper-utils";
-import { Loader2, FileX2 } from "lucide-react";
-import { useState, useMemo } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
+import { Loader2 } from "lucide-react";
+import { useState } from "react";
 
 interface ThresholdViewerProps {
-  program: "a-level" | "igcse";
+  pdfUrl: string;
   seriesSlug: string;
 }
 
-export function ThresholdViewer({ program, seriesSlug }: ThresholdViewerProps) {
+export function ThresholdViewer({ pdfUrl, seriesSlug }: ThresholdViewerProps) {
   const [isLoading, setIsLoading] = useState(true);
-
-  const pdfUrl = useMemo(
-    () => buildThresholdUrl(program, seriesSlug),
-    [program, seriesSlug]
-  );
-
-  if (!pdfUrl) {
-    return (
-      <Card className="mt-4">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <FileX2 className="h-5 w-5 text-muted-foreground" />
-            Not Available
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-muted-foreground">
-            A Grade Threshold document could not be found for this series.
-          </p>
-        </CardContent>
-      </Card>
-    );
-  }
 
   return (
     <div className="relative w-full h-[75vh] rounded-md overflow-hidden border bg-muted">

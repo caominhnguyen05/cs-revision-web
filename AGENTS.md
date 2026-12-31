@@ -24,6 +24,7 @@ The target is a feature-based `src/` layout ([ADR 0001](docs/adr/0001-feature-ba
 - TypeScript strict mode. Do not add `any` or disable lint rules to get a build passing
 - Components are Server Components unless they need state, effects or browser APIs
 - Server actions are public endpoints: check the session and validate every input
+- In Server Components, read the session with `getSession` from `lib/session.ts`
 - Never pass the whole session object to a Client Component; pass only the fields it shows
 - Import the shared Prisma client from `lib/prisma.ts`. Do not add another `new PrismaClient()`
 - Reuse `components/ui/` before writing a new primitive

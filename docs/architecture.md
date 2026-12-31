@@ -18,7 +18,9 @@ flowchart LR
 ## Request flow
 
 - The root layout reads the session to render the navigation bar, so pages are currently rendered on every request.
-- Paper list changes are Server Actions in `lib/actions/`. Each one checks the session and validates the paper ID.
+- The past papers page is rendered on the server with the chosen series and the student's progress. Only the tabs, sidebar and to-do buttons need JavaScript.
+- Server Components read the session through `lib/session.ts`, which looks it up once per request.
+- Paper list changes are Server Actions in `lib/actions/`. Each one checks the session and validates the paper ID, then refreshes the page in view.
 - Sign-in, sign-up, sign-out and OAuth callbacks go through `app/api/auth/[...all]`, where Better Auth applies rate limits per IP address.
 
 ## Data
@@ -33,7 +35,6 @@ flowchart LR
 | Today | Direction |
 |---|---|
 | Scores are not recorded | Score tracking and statistics on `UserPaper` |
-| Paper list filtered in the browser | Server-rendered paper pages |
 | All pages dynamic | Static public pages |
 | Code grouped by type | Feature-based structure ([ADR 0001](adr/0001-feature-based-structure.md)) |
 

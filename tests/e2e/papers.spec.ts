@@ -48,6 +48,31 @@ test("papers can be filtered by paper number", async ({ page }) => {
   await expect(cards.first()).toContainText("Paper 21");
 });
 
+test("changing series keeps the selected tab and causes no failed requests", async ({
+  page,
+}) => {
+  const failed: string[] = [];
+  page.on("response", (response) => {
+    if (response.status() >= 500) failed.push(response.url());
+  });
+
+  await page.goto("/past-papers/igcse?series=2024-mj", {
+    waitUntil: "networkidle",
+  });
+  await page.getByRole("tab", { name: "Paper 2" }).click();
+  await page.getByRole("link", { name: "2023 May/June" }).click();
+
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(
+    "2023 May/June"
+  );
+  const cards = page.locator('[data-slot="card"]');
+  await expect(cards.first()).toContainText("Paper 21");
+  await expect(
+    cards.first().getByRole("link", { name: "QP" })
+  ).toHaveAttribute("href", /0478_s23_qp_21\.pdf$/);
+  expect(failed).toEqual([]);
+});
+
 test("an unknown program returns 404", async ({ request }) => {
   const response = await request.get("/past-papers/banana");
   expect(response.status()).toBe(404);

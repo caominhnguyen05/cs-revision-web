@@ -1,10 +1,6 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-
-interface Series {
-  slug: string;
-  displayName: string;
-}
+import type { Series } from "@/lib/paper-utils";
 
 interface SeriesSidebarProps {
   program: string;
