@@ -55,6 +55,34 @@ test("completing twice keeps the first completion time", async () => {
   expect((await findRow(user, A))?.completedAt).toEqual(first?.completedAt);
 });
 
+test("completing a to-do paper keeps the time it was added", async () => {
+  const user = await createUser();
+  await addTodo(user, A);
+  const added = await findRow(user, A);
+  await complete(user, A);
+
+  expect((await findRow(user, A))?.createdAt).toEqual(added?.createdAt);
+});
+
+test("unknown completion dates stay unknown and come first", async () => {
+  const user = await createUser();
+  await complete(user, A);
+  await prisma.userPaper.create({
+    data: { userId: user, paperId: B, status: "COMPLETED" },
+  });
+  await complete(user, B);
+
+  expect((await findRow(user, B))?.completedAt).toBeNull();
+  expect((await getPaperLists(user)).completed).toEqual([B, A]);
+});
+
+test("removing a paper that is not in a list does nothing", async () => {
+  const user = await createUser();
+  await removeTodo(user, A);
+  await removeCompleted(user, "0478_s24_qp_99");
+  expect(await getPaperLists(user)).toEqual({ todo: [], completed: [] });
+});
+
 test("removing only affects the matching list", async () => {
   const user = await createUser();
   await addTodo(user, A);

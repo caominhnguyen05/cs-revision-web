@@ -17,6 +17,8 @@ process.env.DATABASE_URL = databaseUrl;
 
 export default defineConfig({
   testDir: "tests/e2e",
+  // One baseline for every operating system: it is text, not screenshots.
+  snapshotPathTemplate: "{testDir}/baseline/{arg}{ext}",
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,

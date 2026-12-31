@@ -61,12 +61,16 @@ npm run build
 npm run test:e2e
 ```
 
+`tests/e2e/baseline` lists every paper and link the site shows. After an intended catalogue change, update it with `npm run test:e2e -- catalogue --update-snapshots` and review the diff.
+
 The default connection is `postgresql://postgres:postgres@127.0.0.1:5432/cs_revision_test`. Set `TEST_DATABASE_URL` to use another local database.
 
 ## Documentation
 
 - [Architecture](docs/architecture.md)
 - [Architecture decision records](docs/adr/)
+- [Feature specs](docs/specs/)
+- [Implementation plans](docs/plans/)
 - [Contributing](CONTRIBUTING.md)
 - [Guide for AI agents](AGENTS.md)
 
@@ -74,4 +78,5 @@ The default connection is `postgresql://postgres:postgres@127.0.0.1:5432/cs_revi
 
 The project is being restructured. Planned work, in order:
 
-1. Add score tracking and progress analytics
+1. Move papers and progress to a Spring Boot API ([plan](docs/plans/2026-12-31-spring-boot-migration.md))
+2. Add score tracking and progress analytics
