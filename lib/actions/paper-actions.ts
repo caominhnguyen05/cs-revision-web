@@ -2,8 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { auth } from "../auth";
-import { prisma } from "../prisma";
 import { isKnownPaperId } from "../paper-utils";
+import * as progress from "../progress";
 import { headers } from "next/headers";
 
 const requireUserId = async () => {
@@ -31,114 +31,33 @@ const assertString = (paperId: unknown) => {
 
 export const getPastPaperLists = async () => {
   const userId = await requireUserId();
-
-  const userWithPapers = await prisma.user.findUnique({
-    where: { id: userId },
-    select: {
-      todoPastPapers: true,
-      completedPastPapers: true,
-    },
-  });
-  return {
-    todo: userWithPapers?.todoPastPapers ?? [],
-    completed: userWithPapers?.completedPastPapers ?? [],
-  };
+  return progress.getPaperLists(userId);
 };
 
 export const addTodoPaper = async (paperId: string) => {
   const userId = await requireUserId();
   assertKnownPaper(paperId);
-
-  await prisma.$transaction(async (tx) => {
-    const user = await tx.user.findUnique({
-      where: { id: userId },
-      select: { todoPastPapers: true },
-    });
-
-    if (user && !user.todoPastPapers.includes(paperId)) {
-      await tx.user.update({
-        where: { id: userId },
-        data: {
-          todoPastPapers: {
-            push: paperId,
-          },
-        },
-      });
-    }
-
-    revalidatePath("/dashboard");
-  });
+  await progress.addTodo(userId, paperId);
+  revalidatePath("/profile");
 };
 
 export const completePaper = async (paperId: string) => {
   const userId = await requireUserId();
   assertKnownPaper(paperId);
-
-  await prisma.$transaction(async (tx) => {
-    const user = await tx.user.findUnique({
-      where: { id: userId },
-      select: { todoPastPapers: true, completedPastPapers: true },
-    });
-
-    if (!user) return;
-
-    const newTodoList = user.todoPastPapers.filter((p) => p !== paperId);
-
-    const newCompletedList = user.completedPastPapers.includes(paperId)
-      ? user.completedPastPapers
-      : [...user.completedPastPapers, paperId];
-
-    await tx.user.update({
-      where: { id: userId },
-      data: {
-        todoPastPapers: newTodoList,
-        completedPastPapers: newCompletedList,
-      },
-    });
-
-    revalidatePath("/dashboard");
-  });
+  await progress.complete(userId, paperId);
+  revalidatePath("/profile");
 };
 
-// Action to remove a paper from the todo list
 export const removeTodoPaper = async (paperId: string) => {
   const userId = await requireUserId();
   assertString(paperId);
-
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { todoPastPapers: true },
-  });
-
-  if (!user) return;
-
-  const newTodoList = user.todoPastPapers.filter((p) => p !== paperId);
-
-  await prisma.user.update({
-    where: { id: userId },
-    data: { todoPastPapers: newTodoList },
-  });
-
-  revalidatePath("/dashboard");
+  await progress.removeTodo(userId, paperId);
+  revalidatePath("/profile");
 };
 
 export const removeCompletedPaper = async (paperId: string) => {
   const userId = await requireUserId();
   assertString(paperId);
-
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { completedPastPapers: true },
-  });
-
-  if (!user) return;
-
-  const newCompletedList = user.completedPastPapers.filter(
-    (p) => p !== paperId
-  );
-
-  await prisma.user.update({
-    where: { id: userId },
-    data: { completedPastPapers: newCompletedList },
-  });
+  await progress.removeCompleted(userId, paperId);
+  revalidatePath("/profile");
 };

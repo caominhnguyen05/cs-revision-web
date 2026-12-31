@@ -4,6 +4,7 @@ import {
   buildThresholdUrl,
   getAvailableSeries,
   getPapersForSeries,
+  getQuestionPaperUrl,
   isKnownPaperId,
   isProgram,
   parseFileName,
@@ -93,6 +94,23 @@ describe("URLs", () => {
     expect(buildPaperUrl("igcse", parseFileName(file), file)).toBe(
       "https://pastpapers.co/cie/IGCSE/Computer-Science-0478/2024-May-June/0478_s24_qp_11.pdf"
     );
+  });
+
+  it.each([
+    [
+      "0478_w17_qp_23",
+      "https://pastpapers.co/cie/IGCSE/Computer-Science-0478/2017-Oct-Nov/0478_w17_qp_23.pdf",
+    ],
+    [
+      "9618_s24_qp_11",
+      "https://pastpapers.co/cie/A-Level/Computer%20Science%20(for%20first%20examination%20in%202021)%20(9618)/2024-May-June/9618_s24_qp_11.pdf",
+    ],
+  ])("builds a question paper URL from the ID %s", (id, url) => {
+    expect(getQuestionPaperUrl(id)).toBe(url);
+  });
+
+  it("has no question paper URL for an unknown ID", () => {
+    expect(getQuestionPaperUrl("notes")).toBeNull();
   });
 
   it("builds a grade threshold URL", () => {

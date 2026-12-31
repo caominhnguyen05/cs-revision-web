@@ -11,6 +11,10 @@ if (!["localhost", "127.0.0.1"].includes(new URL(databaseUrl).hostname)) {
   throw new Error("TEST_DATABASE_URL must point to a local database.");
 }
 
+// Tests that import the Prisma client use this too. Without it, Prisma would
+// read DATABASE_URL from .env, which may point to a real database.
+process.env.DATABASE_URL = databaseUrl;
+
 export default defineConfig({
   testDir: "tests/e2e",
   fullyParallel: true,

@@ -1,20 +1,10 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { completePaper } from "@/lib/actions/paper-actions";
+import { getQuestionPaperUrl } from "@/lib/paper-utils";
 import { CheckSquare, FileText, ListTodo, Plus } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
-
-const generatePaperUrl = (paperId: string) => {
-  const parts = paperId.split("_");
-  const subjectCode = parts[0];
-  const yearShort = parts[1].substring(1);
-
-  const program = subjectCode === "9618" ? "a-level" : "igcse";
-  const year = `20${yearShort}`;
-
-  return `/papers/${program}/${year}/${paperId}.pdf`;
-};
 
 export default function TodoPastPapersTab({
   papers,
@@ -61,7 +51,7 @@ export default function TodoPastPapersTab({
                 <div className="flex items-center gap-2">
                   <ListTodo className="h-5 w-5 text-muted-foreground" />
                   <a
-                    href={generatePaperUrl(paperId)}
+                    href={getQuestionPaperUrl(paperId) ?? undefined}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="font-mono font-medium hover:underline hover:text-primary transition-colors"
@@ -72,7 +62,7 @@ export default function TodoPastPapersTab({
                 <div className="flex items-center gap-2">
                   <Button asChild variant="outline" size="sm">
                     <a
-                      href={generatePaperUrl(paperId)}
+                      href={getQuestionPaperUrl(paperId) ?? undefined}
                       target="_blank"
                       rel="noopener noreferrer"
                     >

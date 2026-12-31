@@ -1,6 +1,6 @@
 # Relational model for papers and progress
 
-- **Status:** Draft, awaiting approval
+- **Status:** Approved
 - **Date:** 2026-12-31
 
 ## Why
