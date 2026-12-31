@@ -25,8 +25,9 @@ export default defineConfig({
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   use: { baseURL, trace: "retain-on-failure" },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  // Apply the Flyway migrations to the database first: see the README.
   webServer: {
-    command: `npx prisma migrate deploy && npx next start -p ${PORT}`,
+    command: `npx next start -p ${PORT}`,
     url: `${baseURL}/books`,
     // Never reuse a running server: it could be connected to another database.
     reuseExistingServer: false,

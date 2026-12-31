@@ -43,4 +43,4 @@ flowchart LR
 
 ## Delivery
 
-GitHub Actions lints, builds and tests each pull request. End-to-end tests run against a temporary PostgreSQL database. Vercel builds previews for pull requests and deploys `main` to production. Database migrations are applied manually.
+GitHub Actions lints, builds and tests each pull request. End-to-end tests run against a temporary PostgreSQL database. Vercel builds previews for pull requests and deploys `main` to production. Flyway makes all schema changes, through a command that is run by hand ([guide](database-migrations.md)).

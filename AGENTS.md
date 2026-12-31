@@ -23,7 +23,7 @@ Inside `frontend/`:
 - `app/` routes and route-specific components
 - `components/` shared components; `components/ui/` is shadcn/ui
 - `lib/` auth, server actions, helpers and the paper catalogue
-- `prisma/` schema and migrations
+- `prisma/` schema for the Prisma client, and the frozen migrations
 - `lib/*.test.ts` unit tests, next to the code; `tests/e2e/` Playwright tests
 
 The target is a feature-based `src/` layout ([ADR 0001](docs/adr/0001-feature-based-structure.md)). Move code only as part of a task that asks for it, one feature per pull request.
@@ -41,11 +41,12 @@ The target is a feature-based `src/` layout ([ADR 0001](docs/adr/0001-feature-ba
 
 ## Database
 
+- Flyway owns the schema: migrations are in `backend/src/main/resources/db/migration` ([guide](docs/database-migrations.md)). `frontend/prisma/migrations` is a frozen archive; do not run `prisma migrate`
 - Never edit an applied migration; add a new one
 - Never run migrations or write test data against production
-- Schema changes need a plan for existing data
+- Schema changes need a plan for existing data. Keep `prisma/schema.prisma` in step with them
 - Read and write progress through `lib/progress.ts`
-- New papers go in `lib/papers-data.ts` and a new migration that inserts them into `paper`
+- New papers go in `lib/papers-data.ts` and a new Flyway migration that inserts them into `paper`
 
 ## Security
 
