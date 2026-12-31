@@ -29,6 +29,12 @@ const assertString = (paperId: unknown) => {
   }
 };
 
+// Pages that show progress. The page in view is refreshed by the same request.
+const revalidateProgress = () => {
+  revalidatePath("/profile");
+  revalidatePath("/past-papers/[program]", "page");
+};
+
 export const getPastPaperLists = async () => {
   const userId = await requireUserId();
   return progress.getPaperLists(userId);
@@ -38,26 +44,26 @@ export const addTodoPaper = async (paperId: string) => {
   const userId = await requireUserId();
   assertKnownPaper(paperId);
   await progress.addTodo(userId, paperId);
-  revalidatePath("/profile");
+  revalidateProgress();
 };
 
 export const completePaper = async (paperId: string) => {
   const userId = await requireUserId();
   assertKnownPaper(paperId);
   await progress.complete(userId, paperId);
-  revalidatePath("/profile");
+  revalidateProgress();
 };
 
 export const removeTodoPaper = async (paperId: string) => {
   const userId = await requireUserId();
   assertString(paperId);
   await progress.removeTodo(userId, paperId);
-  revalidatePath("/profile");
+  revalidateProgress();
 };
 
 export const removeCompletedPaper = async (paperId: string) => {
   const userId = await requireUserId();
   assertString(paperId);
   await progress.removeCompleted(userId, paperId);
-  revalidatePath("/profile");
+  revalidateProgress();
 };
