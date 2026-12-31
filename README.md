@@ -47,6 +47,21 @@ You need Node.js 22 and a PostgreSQL database. Use a development database, never
 | `npm run build` | Production build, including type checking |
 | `npm start` | Serve the production build |
 | `npm run lint` | Run ESLint |
+| `npm test` | Unit tests |
+| `npm run test:e2e` | End-to-end tests, after `npm run build` |
+
+### End-to-end tests
+
+These need a local PostgreSQL database and the Playwright browser. They refuse to run against a remote database.
+
+```bash
+npx playwright install chromium
+createdb cs_revision_test
+npm run build
+npm run test:e2e
+```
+
+The default connection is `postgresql://postgres:postgres@127.0.0.1:5432/cs_revision_test`. Set `TEST_DATABASE_URL` to use another local database.
 
 ## Documentation
 
@@ -59,8 +74,6 @@ You need Node.js 22 and a PostgreSQL database. Use a development database, never
 
 The project is being restructured. Planned work, in order:
 
-1. Harden authentication and input validation
-2. Add unit and end-to-end tests
-3. Replace the paper lists with proper relational tables
-4. Server-render the paper pages and cache public pages
-5. Add score tracking and progress analytics
+1. Replace the paper lists with proper relational tables
+2. Server-render the paper pages and cache public pages
+3. Add score tracking and progress analytics

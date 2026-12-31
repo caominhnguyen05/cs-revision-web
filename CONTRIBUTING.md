@@ -4,9 +4,9 @@
 
 1. Update `main`, then create a branch: `feat/...`, `fix/...`, `docs/...`, `ci/...` or `refactor/...`.
 2. Make one focused change.
-3. Run `npm run lint` and `npm run build`.
+3. Run `npm run lint`, `npm test` and `npm run build`. Run `npm run test:e2e` if you changed a user flow.
 4. Open a pull request and fill in the template.
-5. Merge once the **Lint and build** check passes. Direct pushes to `main` are blocked.
+5. Merge once the **Lint and build** and **End-to-end tests** checks pass. Direct pushes to `main` are blocked.
 
 ## Commits
 
@@ -14,8 +14,8 @@ Use a short imperative subject, such as `Add grade threshold viewer`. Explain wh
 
 ## Definition of done
 
-- Lint and build pass
-- The changed behaviour was checked, and the pull request says how
+- Lint, tests and build pass
+- Changed behaviour is covered by a test, or the pull request says how it was checked
 - Documentation is updated if commands, structure or data changed
 - A significant technical decision has an [ADR](docs/adr/)
 - No secrets or personal data in the diff
@@ -23,3 +23,5 @@ Use a short imperative subject, such as `Add grade threshold viewer`. Explain wh
 ## Setup
 
 See the [README](README.md#getting-started).
+
+Use npm 10 or npm 12 when changing dependencies. npm 11.5 can leave platform binaries out of `package-lock.json`, which makes `npm ci` fail in CI.

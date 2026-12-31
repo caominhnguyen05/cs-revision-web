@@ -286,6 +286,7 @@ export default function PastPapersLayoutPage({
                                   <Button
                                     variant="ghost"
                                     size="icon"
+                                    aria-label="Remove from To-do"
                                     onClick={() => handleRemoveTodo(paperId)}
                                     className="h-8 w-8"
                                   >
@@ -302,6 +303,7 @@ export default function PastPapersLayoutPage({
                                   <Button
                                     variant="ghost"
                                     size="icon"
+                                    aria-label="Add to To-do"
                                     onClick={() => handleAddTodo(paperId)}
                                     className="h-8 w-8"
                                   >

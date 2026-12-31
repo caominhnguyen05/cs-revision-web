@@ -36,8 +36,7 @@ flowchart LR
 | Paper list filtered in the browser | Server-rendered paper pages |
 | All pages dynamic | Static public pages |
 | Code grouped by type | Feature-based structure ([ADR 0001](adr/0001-feature-based-structure.md)) |
-| No automated tests | Unit and Playwright tests in CI |
 
 ## Delivery
 
-GitHub Actions lints and builds each pull request. Vercel builds previews for pull requests and deploys `main` to production. Database migrations are applied manually.
+GitHub Actions lints, builds and tests each pull request. End-to-end tests run against a temporary PostgreSQL database. Vercel builds previews for pull requests and deploys `main` to production. Database migrations are applied manually.
