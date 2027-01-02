@@ -94,7 +94,4 @@ The default connection is `postgresql://postgres:postgres@127.0.0.1:5432/cs_revi
 
 ## Status
 
-The project is being restructured. Planned work, in order:
-
-1. Deploy the Spring Boot API that serves papers and progress ([plan](docs/plans/2026-12-31-spring-boot-migration.md))
-2. Add score tracking and progress analytics
+Papers and progress have moved to the Spring Boot API ([plan](docs/plans/2026-12-31-spring-boot-migration.md)). Next: score tracking and progress analytics.
