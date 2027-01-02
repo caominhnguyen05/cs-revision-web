@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.UUID;
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.FlywayException;
+import org.flywaydb.core.api.MigrationVersion;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -97,7 +98,7 @@ class MigrationTest {
 	@Test
 	void firstMigrationBuildsTheSameDatabaseAsPrisma() throws SQLException {
 		createEmpty();
-		Flyway.configure().configuration(flyway().getConfiguration()).target("1").load().migrate();
+		migrateTo("1");
 		TestDatabase.execute(url, "DROP TABLE flyway_schema_history");
 		copyPrismaHistory();
 
@@ -116,10 +117,49 @@ class MigrationTest {
 
 		assertThat(result.migrations).extracting(migration -> migration.version)
 				.doesNotContain("1")
-				.contains("9999");
+				.contains("3", "9999");
 		assertThat(TestDatabase.queryText(url, USER_DATA)).isEqualTo(before);
 		assertThat(TestDatabase.queryText(url, "SELECT count(*) FROM \"_prisma_migrations\"")).isEqualTo("5");
 		flyway("filesystem:" + next).validate();
+	}
+
+	/** Compares every paper with the reviewed evidence, in both directions. */
+	@Test
+	void everyPaperHasTheMaximumMarkInTheEvidence() throws Exception {
+		createEmpty();
+		flyway().migrate();
+
+		var evidence = Files.readAllLines(Path.of("../docs/evidence/paper-max-marks.csv")).stream()
+				.skip(1)
+				.map(line -> line.split(",", -1))
+				.toList();
+		assertThat(evidence).hasSize(208).allSatisfy(row -> assertThat(row[2]).isIn(row[1], ""));
+
+		String papers = TestDatabase.queryText(url, "SELECT string_agg(id || ',' || max_mark, ' ') FROM paper");
+		assertThat(papers.split(" ")).containsExactlyInAnyOrderElementsOf(
+				evidence.stream().map(row -> row[0] + "," + row[1]).toList());
+	}
+
+	@ParameterizedTest(name = "{1}")
+	@CsvSource(delimiter = '|', quoteCharacter = '`', textBlock = """
+			INSERT INTO "paper" VALUES ('0478_s26_qp_11', 'IGCSE', 2026, 'MAY_JUNE', 1, 1)                            | No verified maximum mark for: 0478_s26_qp_11
+			DELETE FROM "paper" WHERE "id" LIKE '0478_s17_qp_2_'                                                     | matches no paper: (IGCSE,2017,MAY_JUNE,2,50)
+			INSERT INTO "user_paper" ("userId", "paperId", "status") VALUES ('u1', '9618_w21_qp_33', 'TODO')          | user_paper_paperId_fkey
+			""")
+	void maximumMarksChangeNothingIfTheCatalogueIsUnexpected(String change, String reason) throws SQLException {
+		createEmpty();
+		migrateTo("2");
+		TestDatabase.execute(url, "INSERT INTO \"user\" (\"id\", \"name\", \"email\") VALUES ('u1', 'Student', 'u1@example.test')");
+		TestDatabase.execute(url, change);
+		String papers = "SELECT string_agg(t::text, ' ' ORDER BY t::text) FROM \"paper\" t";
+		String before = TestDatabase.queryText(url, papers);
+
+		assertThatThrownBy(() -> flyway().migrate())
+				.isInstanceOf(FlywayException.class)
+				.hasMessageContaining(reason);
+
+		assertThat(TestDatabase.queryText(url, papers)).isEqualTo(before);
+		assertThat(flyway().info().current().getVersion()).isEqualTo(MigrationVersion.fromVersion("2"));
 	}
 
 	@Test
@@ -157,6 +197,10 @@ class MigrationTest {
 				.isInstanceOf(FlywayException.class)
 				.hasMessageContaining(reason);
 		assertThat(TestDatabase.queryText(url, "SELECT to_regclass('flyway_schema_history')::text")).isNull();
+	}
+
+	private void migrateTo(String version) {
+		Flyway.configure().configuration(flyway().getConfiguration()).target(version).load().migrate();
 	}
 
 	private Flyway flyway(String... extraLocations) {

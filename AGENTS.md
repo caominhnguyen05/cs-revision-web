@@ -46,7 +46,7 @@ The target is a feature-based `src/` layout ([ADR 0001](docs/adr/0001-feature-ba
 - Never run migrations or write test data against production
 - Schema changes need a plan for existing data
 - Read and write progress through `lib/progress.ts`, and papers through `lib/paper-catalogue.ts`. Both call the API through `lib/api.ts`
-- New papers go in a new Flyway migration that inserts them into `paper`. Then update the catalogue baselines (see the README)
+- New papers go in a new Flyway migration that inserts them into `paper`, with a verified `max_mark` ([evidence](docs/evidence/paper-max-marks.md)). Then update the catalogue baselines (see the README)
 
 ## Security
 
