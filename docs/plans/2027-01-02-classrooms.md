@@ -623,6 +623,7 @@ test("the bell exists once on a phone and on a computer")
 - `Lesson` gains `homework: HomeworkSummary[]`, by deadline. The calendar fills `homework` with `HomeworkSummary` plus `classroomId, classroomName, subject`, where `from <= due_at < to`.
 - `HomeworkDetail`: `{id, classroomId, classroomName, lessonId, lessonTitle, subject, role, title, instructions, links, paperId, totalMarks, dueAt, submission, students}`. For students, `submission` is their own or null, and `students` is null. For teachers, `students` is `[{id, name, submission}]` by name, and `submission` is null.
 - `Submission`: `{body, links, version, submittedAt}`
+- `GET /api/v1/lessons/{id}` gains `reviewedHomework: ReviewedHomework[]`, by deadline: `HomeworkSummary` plus `{lessonId, lessonTitle, lessonStartsAt, results}` of the lesson that set it. For teachers, `results` is `[{studentId, name, status}]` for current students by name. For students it is null, and `status` is their own. The lesson list leaves this field out.
 - Notification kinds `HOMEWORK_POSTED`, `DEADLINE_MOVED`, `SUBMITTED`, with `Notifications.tellHomework(UUID classroomId, Kind kind, UUID homeworkId): void` for all students and `Notifications.tellSubmitted(UUID homeworkId, String studentId): void` for the teacher
 
 ```sql
@@ -651,6 +652,13 @@ CREATE TABLE "submission" (
     CHECK ("body" <> '' OR cardinality("links") > 0)
 );
 
+CREATE TABLE "lesson_reviewed_homework" (
+    "lesson_id" UUID NOT NULL REFERENCES "lesson" ("id") ON DELETE CASCADE,
+    "homework_id" UUID NOT NULL REFERENCES "homework" ("id") ON DELETE CASCADE,
+    PRIMARY KEY ("lesson_id", "homework_id")
+);
+CREATE INDEX "lesson_reviewed_homework_homework" ON "lesson_reviewed_homework" ("homework_id");
+
 ALTER TABLE "notification"
     ADD COLUMN "homework_id" UUID REFERENCES "homework" ("id") ON DELETE CASCADE,
     ADD COLUMN "student_id" TEXT REFERENCES "user" ("id") ON DELETE CASCADE,
@@ -664,7 +672,7 @@ ALTER TABLE "notification"
         AND ("kind" = 'SUBMITTED') = ("student_id" IS NOT NULL));
 ```
 
-Grants: `homework`: `SELECT, INSERT, DELETE, UPDATE` on `title, instructions, links, paper_id, total_marks, due_at`. `submission`: `SELECT, INSERT ("homework_id", "student_id", "body", "links"), UPDATE ("body", "links", "version", "submitted_at")`. No `DELETE` on submissions.
+Grants: `homework`: `SELECT, INSERT, DELETE, UPDATE` on `title, instructions, links, paper_id, total_marks, due_at`. `submission`: `SELECT, INSERT ("homework_id", "student_id", "body", "links"), UPDATE ("body", "links", "version", "submitted_at")`. No `DELETE` on submissions. `lesson_reviewed_homework`: `SELECT, INSERT, DELETE`.
 
 | Request | Answer |
 |---|---|
@@ -672,6 +680,7 @@ Grants: `homework`: `SELECT, INSERT, DELETE, UPDATE` on `title, instructions, li
 | `GET /api/v1/homework/{id}` | `HomeworkDetail` |
 | `PATCH /api/v1/homework/{id}` with a full `HomeworkInput` | `HomeworkDetail`. A changed `dueAt` must be in the future |
 | `DELETE /api/v1/homework/{id}` | 204, or 409 `HAS_SUBMISSIONS`, which also counts students who left |
+| `PUT` and `DELETE /api/v1/lessons/{lessonId}/reviewed-homework/{homeworkId}` | 204, both repeatable. Homework of another classroom → 404, of this same lesson → 400 `SAME_LESSON` |
 
 - [ ] **Step 1: Write the tests**
 
@@ -686,6 +695,10 @@ Grants: `homework`: `SELECT, INSERT, DELETE, UPDATE` on `title, instructions, li
 @Test void countsIgnoreStudentsWhoLeft()
 @Test void accessIsChecked()                          // all writers and readers, as before
 @Test void theCalendarShowsDeadlines()                // at "from" included, at "to" not
+@Test void aLessonListsReviewedHomework()             // added twice → listed once, with the lesson that set it; nobody is told
+@Test void onlyEarlierWorkOfTheClassroomCanBeReviewed() // the teacher's other classroom → 404; same lesson → 400 SAME_LESSON; a student adding → 403
+@Test void removingAReviewKeepsTheHomework()          // homework and submissions are unchanged
+@Test void aStudentSeesOnlyTheirOwnReviewStatus()     // "results":null, and no classmate's name or ID in reviewedHomework
 ```
 
 - [ ] **Step 2:** Run. Expected: fail. Add `"9"` to `MigrationTest`. In `ApiRoleTest` deny `DELETE FROM "submission"` and `UPDATE "submission" SET "student_id" = 'x'`.
@@ -740,13 +753,13 @@ RETURNING "version"
 ### Task 14: Homework on the site
 
 **Files:**
-- Create: `lib/{homework,homework-utils}.ts`, `lib/actions/homework-actions.ts`, `app/homework/[id]/{page,error,loading,student-view,submission-form,teacher-view}.tsx`, `app/classrooms/[id]/lessons/[lessonId]/homework/new/page.tsx`, `components/homework-form.tsx`
+- Create: `lib/{homework,homework-utils}.ts`, `lib/actions/homework-actions.ts`, `app/homework/[id]/{page,error,loading,student-view,submission-form,teacher-view}.tsx`, `app/classrooms/[id]/lessons/[lessonId]/homework/new/page.tsx`, `app/classrooms/[id]/lessons/[lessonId]/reviewed-homework.tsx`, `components/homework-form.tsx`
 - Modify: `lesson-list.tsx`, the lesson page, `calendar-utils.ts`, `month-grid.tsx`, `upcoming-list.tsx`, `notification-utils.ts`, `docs/architecture.md`, `tests/e2e/api-outage.spec.ts`
 - Test: `lib/homework-utils.test.ts`, `tests/e2e/homework.spec.ts`
 
 **Interfaces — produces:**
 - `homeworkStatus(summary, now): { label: string; tone: "neutral" | "warning" | "success" }`. For students: "Not submitted", "Missed" after the deadline, "Submitted", "Graded". For teachers: "2 of 3 submitted".
-- Actions: `saveHomework(id, lessonId, input)`, `editHomework(id, input)`, `deleteHomework(id)`, `submitHomework(id, { body, links })`
+- Actions: `saveHomework(id, lessonId, input)`, `editHomework(id, input)`, `deleteHomework(id)`, `submitHomework(id, { body, links })`, `addReviewedHomework(lessonId, homeworkId)`, `removeReviewedHomework(lessonId, homeworkId)`
 - Links from notifications: `/homework/<id>`, and `/homework/<id>?student=<id>` for `SUBMITTED`
 
 - [ ] **Step 1: Write the tests.** Unit: each status, at one second before and after the deadline. `homework.spec.ts`:
@@ -760,12 +773,14 @@ test("a form that was open when the deadline passed keeps the text and explains"
 test("completing the paper elsewhere does not submit the homework, and the reverse")
 test("deadlines appear in the calendar as Due with a dashed outline")
 test("a teacher opens a submission from the notification")
+test("a teacher adds homework from an earlier lesson to Homework reviewed") // it names that lesson and links to the homework
+test("a student sees only their own status in Homework reviewed")          // the page source has no classmate's status
 ```
 
 In `api-outage.spec.ts`: the answer to a submission is lost → the text stays, trying again shows it as submitted, and the teacher has one notification. An expired session keeps the text in the tab.
 
 - [ ] **Step 2:** Run. Expected: fail.
-- [ ] **Step 3:** Implement. The paper picker reads `getPaperCatalogue` for the program of the lesson's subject. Selecting a paper shows `describePaper` and the question paper link, never the mark scheme. Under the links field: "Check that your teacher can open each link." The deadline and its time zone are shown above the submit button.
+- [ ] **Step 3:** Implement. The paper picker reads `getPaperCatalogue` for the program of the lesson's subject. Selecting a paper shows `describePaper` and the question paper link, never the mark scheme. Under the links field: "Check that your teacher can open each link." The deadline and its time zone are shown above the submit button. On the lesson page, **Homework reviewed** comes before the content and new homework after it. Its picker lists the homework of the classroom's other lessons from `GET /classrooms/{id}/lessons`, newest lesson first, without what is already added. Students do not see the section when it is empty.
 - [ ] **Step 4:** Run all site checks. Expected: pass. Commit: `Add homework and submissions`
 
 ---
@@ -776,11 +791,11 @@ In `api-outage.spec.ts`: the answer to a submission is lost → the text stays, 
 
 **Files:**
 - Create: `V10__add_grades.sql`, `homework/{Grades,GradeController}.java`
-- Modify: `homework/{Homework,Submissions}.java`, `homework.yml`, `api-role.sql`, `ApiRoleTest.java`, `MigrationTest.java`
+- Modify: `homework/{Homework,Submissions}.java`, `lessons/Lessons.java`, `homework.yml`, `lessons.yml`, `api-role.sql`, `ApiRoleTest.java`, `MigrationTest.java`
 - Test: `GradesApiTest.java`
 
 **Interfaces — produces:**
-- `Submission` gains `grade: {marks, feedback, gradedAt} | null`. `toGradeCount` counts submissions without a grade.
+- `Submission` gains `grade: {marks, feedback, gradedAt} | null`. `toGradeCount` counts submissions without a grade. In `reviewedHomework`, each teacher result gains `marks`, and students get their own `marks` beside `status`. Both are null without a grade.
 - `PUT /api/v1/homework/{id}/submissions/{studentId}/grade` with `{version, marks, feedback}` → 200 `Submission`. 400 for marks outside 0 to the total, 404 if there is no submission or the student is not in the classroom, 409 `NEW_VERSION`.
 - `DELETE …/grade` → 204, repeatable. It also deletes that student's unread `GRADED` notifications for this homework
 - `Notifications.tellGraded(UUID homeworkId, String studentId): void`
@@ -807,7 +822,8 @@ Grants: `UPDATE ("marks", "feedback", "graded_at")` on `submission`.
 @Test void anOldVersionCannotBeGraded()            // grade version 1 after a resubmission → 409 NEW_VERSION, no grade saved
 @Test void gradingAndResubmittingDoNotOverlap()    // atOnce, 25 rounds: 200/409 or 409/200; a saved grade always belongs to the stored version
 @Test void theTotalIsLockedWhileAnythingIsGraded() // atOnce(grade with the full total, lower the total) never leaves marks above the total
-@Test void aStudentNeverSeesAClassmatesGrade()
+@Test void aStudentNeverSeesAClassmatesGrade()     // in the homework, the lesson, its reviewed homework, the calendar and notifications
+@Test void reviewedHomeworkShowsCurrentMarks()     // null, then 58 after grading, then 60 after a correction
 @Test void studentsCannotGrade()                   // 403; another teacher → 404
 @Test void gradesDoNotBecomeAttempts()             // attempt and user_paper unchanged
 ```
@@ -820,7 +836,7 @@ Grants: `UPDATE ("marks", "feedback", "graded_at")` on `submission`.
 
 **Files:**
 - Create: `app/homework/[id]/{grade-form,grade-view}.tsx`
-- Modify: `app/homework/[id]/{page,teacher-view,student-view}.tsx`, `homework-actions.ts`, `homework-utils.ts`, `lesson-list.tsx`, `notification-utils.ts`
+- Modify: `app/homework/[id]/{page,teacher-view,student-view}.tsx`, `homework-actions.ts`, `homework-utils.ts`, `lesson-list.tsx`, `reviewed-homework.tsx`, `notification-utils.ts`
 - Test: additions to `homework-utils.test.ts`, `tests/e2e/grading.spec.ts`
 
 **Interfaces — produces:** `gradeSubmission(homeworkId, studentId, { version, marks, feedback })`, `removeGrade(homeworkId, studentId)`, `readMarks(value: string, total: number): number | null`. The chosen student is in the URL as `?student=<id>`.
@@ -834,6 +850,7 @@ test("a resubmission while grading shows the new version and keeps the typed fee
 test("removing a grade asks first and lets the student submit again")
 test("a classmate's page contains neither the grade nor the feedback")
 test("the grading page works with the keyboard and at 390 pixels")
+test("Homework reviewed shows all marks to the teacher and only their own to a student") // "An 58/75", "Chi not submitted"
 ```
 
 - [ ] **Step 2:** Run. Expected: fail. Implement the three columns from the approved mockup, stacked on narrow screens. Beside **Save grade**, say "{name} can't resubmit after this." The classroom page shows "1 to grade" or "All graded".
@@ -845,7 +862,7 @@ test("the grading page works with the keyboard and at 390 pixels")
 - Create: `tests/e2e/classroom-journey.spec.ts`
 - Modify: `docs/architecture.md`, `README.md`, `docs/evidence/classrooms.md`
 
-- [ ] **Step 1: Write one test** with a teacher in Hanoi and a student in London, using only the interface: sign up, choose roles, create a classroom, join by link, add a lesson, move it with a message, read the notification, set homework, submit, resubmit, grade, and read the feedback. Check the calendar of both after each change.
+- [ ] **Step 1: Write one test** with a teacher in Hanoi and a student in London, using only the interface: sign up, choose roles, create a classroom, join by link, add a lesson, move it with a message, read the notification, set homework, submit, resubmit, grade, read the feedback, and review that homework in the next lesson. Check the calendar of both after each change.
 - [ ] **Step 2:** Run it. It should pass without changes to the code. If it does not, fix the cause in the task that owns it.
 - [ ] **Step 3:** Check the spec's "It fails if" list by hand against the built site, and record each result with the commit in `docs/evidence/classrooms.md`.
 - [ ] **Step 4:** Update the README feature list and the diagram in `docs/architecture.md`. Run every check on both sides. Expected: pass.

@@ -58,6 +58,27 @@ A 6-digit code has only a million values, so guessing must be slow:
 - Creating a lesson tells nobody. † Nor does changing its text.
 - † A lesson lasts at most 8 hours. Canceling is final, and lessons cannot be deleted. Homework in a canceled lesson stays open.
 
+### Homework reviewed
+
+A lesson often starts with homework from an earlier one. So that the lesson lists everything done in it, the teacher can add existing homework to its **Homework reviewed** section.
+
+- The teacher picks one or more homeworks of the same classroom. † Not homework set in this same lesson, which is already listed there.
+- The teacher sees every current student's status and marks. Each student sees only their own.
+- Marks are read when the page opens, so grading during the lesson shows here too.
+- It is only a link. The homework stays with the lesson that set it, and removing the link deletes nothing. Adding or removing it tells nobody.
+
+```text
+Logic gates                              Thu 7 Jan, 17:00-18:30
+
+HOMEWORK REVIEWED                                [Add homework]
+  Paper 12 Oct/Nov 2022        from the lesson on Fri 1 Jan
+  An 58/75     Ben 61/75     Chi not submitted
+CONTENT
+  AND, OR and NOT gates, truth tables
+NEW HOMEWORK
+  Logic gates worksheet        due Wed 13 Jan, 18:00
+```
+
 ## Announcements
 
 - A short text from the teacher to the classroom, newest first. The teacher can edit the text or delete the announcement. † Neither notifies anyone.
@@ -108,7 +129,7 @@ A 6-digit code has only a million values, so guessing must be slow:
 | `/welcome` | † Choose a role, once | The same |
 | `/classrooms` | Their classrooms, **New classroom** | Their classrooms, a field for the code |
 | `/classrooms/[id]` | Lessons with homework, announcements, students, invitation | The same, with their own homework status and no controls |
-| `/classrooms/[id]/lessons/[lessonId]` | Lesson details, edit, move, cancel, add homework | Lesson details and homework |
+| `/classrooms/[id]/lessons/[lessonId]` | Lesson details, homework reviewed with everyone's marks, edit, move, cancel, add homework | Lesson details, homework reviewed with their own marks, homework |
 | `/homework/[id]` | Students on the left, submission, marks and feedback | Instructions, their submission, grade and feedback |
 | `/calendar` | All their classrooms, **New lesson** | All their classrooms |
 | `/join/[token]` | An explanation that teachers cannot join | Classroom and teacher name, **Join** |
@@ -161,6 +182,7 @@ erDiagram
   lesson ||--o{ homework : has
   lesson ||--o{ announcement : "moved or canceled"
   paper ||--o{ homework : "shortcut"
+  lesson }o--o{ homework : reviews
   homework ||--o{ submission : receives
   user ||--o{ submission : sends
   user ||--o{ notification : receives
@@ -176,6 +198,7 @@ erDiagram
 | `lesson` | `classroom_id`, `subject`, `title`, `objectives`, `content`, `links`, `starts_at`, `ends_at`, `canceled_at` |
 | `announcement` | `classroom_id`, `kind` (`POST`, `LESSON_MOVED`, `LESSON_CANCELED`), `body`, `lesson_id`, old and new start and end |
 | `homework` | `lesson_id`, `title`, `instructions`, `links`, `paper_id`, `total_marks`, `due_at` |
+| `lesson_reviewed_homework` | `lesson_id`, `homework_id` (key) |
 | `submission` | `homework_id`, `student_id` (key), `body`, `links`, `version`, `submitted_at`, `marks`, `feedback`, `graded_at` |
 | `notification` | `user_id`, `kind`, `classroom_id`, `announcement_id`, `homework_id`, `student_id`, `created_at`, `read_at` |
 
@@ -197,6 +220,7 @@ erDiagram
 | `PUT /api/v1/classrooms/{id}/lessons/{lessonId}`, `GET` and `PATCH /api/v1/lessons/{id}`, `POST /{id}/cancel` | Teacher writes, members read |
 | `PUT /api/v1/classrooms/{id}/announcements/{announcementId}`, `PATCH` and `DELETE /api/v1/announcements/{id}` | Teacher |
 | `PUT /api/v1/lessons/{id}/homework/{homeworkId}`, `GET`, `PATCH` and `DELETE /api/v1/homework/{id}` | Teacher writes, members read |
+| `PUT` and `DELETE /api/v1/lessons/{id}/reviewed-homework/{homeworkId}` | Teacher |
 | `PUT /api/v1/homework/{id}/submission` | Student |
 | `PUT` and `DELETE /api/v1/homework/{id}/submissions/{studentId}/grade` | Teacher |
 | `GET /api/v1/me/calendar?from=&to=` | Members, at most 100 days |
@@ -245,8 +269,8 @@ Each release is useful by itself and follows the [usual order](../plans/2027-01-
 | 1 | Classrooms | Roles, classrooms, invitations, joining, leaving, removing |
 | 2 | Lessons | Lessons in the classroom, the calendar. Moving and canceling tell nobody yet |
 | 3 | Announcements | Posts, automatic lesson messages, notifications and the bell |
-| 4 | Homework | Homework, submissions, deadlines in the calendar, their notifications |
-| 5 | Grading | Marks, feedback, locking and their notifications |
+| 4 | Homework | Homework, submissions, homework reviewed in a lesson, deadlines in the calendar, their notifications |
+| 5 | Grading | Marks, feedback, marks in homework reviewed, locking and their notifications |
 
 This builds on the attempts release, which changed the profile and `api-role.sql`.
 
