@@ -53,6 +53,14 @@ class PapersApiTest extends ApiTest {
 		assertThat(send("GET", "/api/v1/papers/0478_s24_qp_11", null).statusCode()).isEqualTo(401);
 	}
 
+	@Test
+	void onlyTheExactSearchGetIsPublic() throws Exception {
+		assertThat(send("GET", "/api/v1/papers/search", null).statusCode()).isEqualTo(200);
+		assertThat(send("POST", "/api/v1/papers/search", null).statusCode()).isEqualTo(401);
+		assertThat(send("GET", "/api/v1/papers/search/extra", null).statusCode()).isEqualTo(401);
+		assertThat(send("GET", "/api/v1/me/progress", null).statusCode()).isEqualTo(401);
+	}
+
 	private List<Paper> papers(String program) throws Exception {
 		var response = send("GET", "/api/v1/papers?program=" + program, null);
 		assertThat(response.statusCode()).isEqualTo(200);

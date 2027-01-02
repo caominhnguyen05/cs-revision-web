@@ -1,0 +1,496 @@
+{
+  "datasets": {
+    "v1Sample": {
+      "ids": [
+        "0478_s24_qp_11",
+        "0478_s24_qp_12",
+        "0478_s24_qp_13",
+        "9618_s24_qp_11",
+        "9618_s24_qp_12",
+        "9618_s24_qp_13",
+        "0478_s24_qp_21",
+        "9618_s24_qp_22",
+        "0478_w24_qp_11",
+        "9618_w24_qp_12",
+        "0478_w24_qp_21",
+        "9618_w24_qp_21",
+        "0478_s25_qp_11",
+        "9618_s25_qp_12",
+        "0478_s25_qp_22",
+        "9618_s25_qp_21",
+        "0478_s23_qp_11",
+        "9618_w23_qp_12"
+      ]
+    },
+    "synthetic": {
+      "syllabusCodes": [
+        "0478",
+        "9618"
+      ],
+      "firstYear": 2000,
+      "lastYear": 2010,
+      "seasonCodes": [
+        "s",
+        "w"
+      ],
+      "components": [
+        1
+      ],
+      "variants": [
+        1,
+        2,
+        3
+      ]
+    }
+  },
+  "cases": [
+    {
+      "name": "Syllabus and two-digit paper number",
+      "dataset": "v1Sample",
+      "query": "q=9618%2F12",
+      "status": 200,
+      "expected": {
+        "page": 1,
+        "pageSize": 20,
+        "total": 4,
+        "ids": ["9618_s25_qp_12", "9618_w24_qp_12", "9618_s24_qp_12", "9618_w23_qp_12"]
+      }
+    },
+    {
+      "name": "Spaced complete paper code",
+      "dataset": "v1Sample",
+      "query": "q=9618+s24+12",
+      "status": 200,
+      "expected": {
+        "page": 1,
+        "pageSize": 20,
+        "total": 1,
+        "ids": ["9618_s24_qp_12"]
+      }
+    },
+    {
+      "name": "Exact paper ID with leading zero",
+      "dataset": "v1Sample",
+      "query": "q=0478_s24_qp_11",
+      "status": 200,
+      "expected": {
+        "page": 1,
+        "pageSize": 20,
+        "total": 1,
+        "ids": ["0478_s24_qp_11"]
+      }
+    },
+    {
+      "name": "Code printed on the paper",
+      "dataset": "v1Sample",
+      "query": "q=9618%2F12%2FM%2FJ%2F24",
+      "status": 200,
+      "expected": {
+        "page": 1,
+        "pageSize": 20,
+        "total": 1,
+        "ids": ["9618_s24_qp_12"]
+      }
+    },
+    {
+      "name": "Component and variant in words",
+      "dataset": "v1Sample",
+      "query": "q=paper+1+variant+2",
+      "status": 200,
+      "expected": {
+        "page": 1,
+        "pageSize": 20,
+        "total": 5,
+        "ids": ["9618_s25_qp_12", "9618_w24_qp_12", "0478_s24_qp_12", "9618_s24_qp_12", "9618_w23_qp_12"]
+      }
+    },
+    {
+      "name": "Two-digit year after a season",
+      "dataset": "v1Sample",
+      "query": "q=May+June+23",
+      "status": 200,
+      "expected": {
+        "page": 1,
+        "pageSize": 20,
+        "total": 1,
+        "ids": ["0478_s23_qp_11"]
+      }
+    },
+    {
+      "name": "Exact ID respects filters",
+      "dataset": "v1Sample",
+      "query": "q=0478_s24_qp_11&program=a-level",
+      "status": 200,
+      "expected": {
+        "page": 1,
+        "pageSize": 20,
+        "total": 0,
+        "ids": []
+      }
+    },
+    {
+      "name": "Natural-language series and component",
+      "dataset": "v1Sample",
+      "query": "q=May+June+2024+paper+1",
+      "status": 200,
+      "expected": {
+        "page": 1,
+        "pageSize": 20,
+        "total": 6,
+        "ids": ["0478_s24_qp_11", "0478_s24_qp_12", "0478_s24_qp_13", "9618_s24_qp_11", "9618_s24_qp_12", "9618_s24_qp_13"]
+      }
+    },
+    {
+      "name": "Natural-language search narrowed by filters",
+      "dataset": "v1Sample",
+      "query": "q=May+June+2024+paper+1&program=igcse&variant=1",
+      "status": 200,
+      "expected": {
+        "page": 1,
+        "pageSize": 20,
+        "total": 1,
+        "ids": ["0478_s24_qp_11"]
+      }
+    },
+    {
+      "name": "Shorthand and filter contradict",
+      "dataset": "v1Sample",
+      "query": "q=0478+s24&program=a-level",
+      "status": 200,
+      "expected": {
+        "page": 1,
+        "pageSize": 20,
+        "total": 0,
+        "ids": []
+      }
+    },
+    {
+      "name": "Blank query with component filter",
+      "dataset": "v1Sample",
+      "query": "q=&component=2",
+      "status": 200,
+      "expected": {
+        "page": 1,
+        "pageSize": 20,
+        "total": 6,
+        "ids": ["0478_s25_qp_22", "9618_s25_qp_21", "0478_w24_qp_21", "9618_w24_qp_21", "0478_s24_qp_21", "9618_s24_qp_22"]
+      }
+    },
+    {
+      "name": "Valid series missing from catalogue",
+      "dataset": "v1Sample",
+      "query": "q=9618+w25+12",
+      "status": 200,
+      "expected": {
+        "page": 1,
+        "pageSize": 20,
+        "total": 0,
+        "ids": []
+      }
+    },
+    {
+      "name": "Case and repeated spaces",
+      "dataset": "v1Sample",
+      "query": "q=++9618++S24++12++",
+      "status": 200,
+      "expected": {
+        "page": 1,
+        "pageSize": 20,
+        "total": 1,
+        "ids": ["9618_s24_qp_12"]
+      }
+    },
+    {
+      "name": "Literal metadata prefix",
+      "dataset": "v1Sample",
+      "query": "q=may&year=2024&component=1",
+      "status": 200,
+      "expected": {
+        "page": 1,
+        "pageSize": 20,
+        "total": 6,
+        "ids": ["0478_s24_qp_11", "0478_s24_qp_12", "0478_s24_qp_13", "9618_s24_qp_11", "9618_s24_qp_12", "9618_s24_qp_13"]
+      }
+    },
+    {
+      "name": "Apply all explicit filters together",
+      "dataset": "v1Sample",
+      "query": "program=igcse&year=2024&season=on&component=1&variant=1",
+      "status": 200,
+      "expected": {
+        "page": 1,
+        "pageSize": 20,
+        "total": 1,
+        "ids": ["0478_w24_qp_11"]
+      }
+    },
+    {
+      "name": "Ignore tracking keys even when repeated",
+      "dataset": "v1Sample",
+      "query": "q=0478_s24_qp_11&fbclid=a&fbclid=b&utm_source=example",
+      "status": 200,
+      "expected": {
+        "page": 1,
+        "pageSize": 20,
+        "total": 1,
+        "ids": ["0478_s24_qp_11"]
+      }
+    },
+    {
+      "name": "Unrelated tokens are not discarded",
+      "dataset": "v1Sample",
+      "query": "q=9618+unrelated",
+      "status": 200,
+      "expected": {
+        "page": 1,
+        "pageSize": 20,
+        "total": 0,
+        "ids": []
+      }
+    },
+    {
+      "name": "Query length at limit",
+      "dataset": "v1Sample",
+      "query": "q=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "status": 200,
+      "expected": {
+        "page": 1,
+        "pageSize": 20,
+        "total": 0,
+        "ids": []
+      }
+    },
+    {
+      "name": "First page with tied metadata",
+      "dataset": "synthetic",
+      "query": "variant=1",
+      "status": 200,
+      "expected": {
+        "page": 1,
+        "pageSize": 20,
+        "total": 44,
+        "ids": [
+          "0478_w10_qp_11",
+          "9618_w10_qp_11",
+          "0478_s10_qp_11",
+          "9618_s10_qp_11",
+          "0478_w09_qp_11",
+          "9618_w09_qp_11",
+          "0478_s09_qp_11",
+          "9618_s09_qp_11",
+          "0478_w08_qp_11",
+          "9618_w08_qp_11",
+          "0478_s08_qp_11",
+          "9618_s08_qp_11",
+          "0478_w07_qp_11",
+          "9618_w07_qp_11",
+          "0478_s07_qp_11",
+          "9618_s07_qp_11",
+          "0478_w06_qp_11",
+          "9618_w06_qp_11",
+          "0478_s06_qp_11",
+          "9618_s06_qp_11"
+        ]
+      }
+    },
+    {
+      "name": "Second page",
+      "dataset": "synthetic",
+      "query": "variant=1&page=2",
+      "status": 200,
+      "expected": {
+        "page": 2,
+        "pageSize": 20,
+        "total": 44,
+        "ids": [
+          "0478_w05_qp_11",
+          "9618_w05_qp_11",
+          "0478_s05_qp_11",
+          "9618_s05_qp_11",
+          "0478_w04_qp_11",
+          "9618_w04_qp_11",
+          "0478_s04_qp_11",
+          "9618_s04_qp_11",
+          "0478_w03_qp_11",
+          "9618_w03_qp_11",
+          "0478_s03_qp_11",
+          "9618_s03_qp_11",
+          "0478_w02_qp_11",
+          "9618_w02_qp_11",
+          "0478_s02_qp_11",
+          "9618_s02_qp_11",
+          "0478_w01_qp_11",
+          "9618_w01_qp_11",
+          "0478_s01_qp_11",
+          "9618_s01_qp_11"
+        ]
+      }
+    },
+    {
+      "name": "Partial last page",
+      "dataset": "synthetic",
+      "query": "variant=1&page=3",
+      "status": 200,
+      "expected": {
+        "page": 3,
+        "pageSize": 20,
+        "total": 44,
+        "ids": ["0478_w00_qp_11", "9618_w00_qp_11", "0478_s00_qp_11", "9618_s00_qp_11"]
+      }
+    },
+    {
+      "name": "Out-of-range page with real total",
+      "dataset": "synthetic",
+      "query": "variant=1&page=4",
+      "status": 200,
+      "expected": {
+        "page": 4,
+        "pageSize": 20,
+        "total": 44,
+        "ids": []
+      }
+    },
+    {
+      "name": "Highest allowed page",
+      "dataset": "synthetic",
+      "query": "variant=1&page=10000",
+      "status": 200,
+      "expected": {
+        "page": 10000,
+        "pageSize": 20,
+        "total": 44,
+        "ids": []
+      }
+    },
+    {
+      "name": "Repeated recognized key",
+      "dataset": "v1Sample",
+      "query": "page=1&page=1",
+      "status": 400,
+      "expected": {
+        "field": "page",
+        "reason": "duplicate"
+      }
+    },
+    {
+      "name": "Raw query exceeds limit before trimming",
+      "dataset": "v1Sample",
+      "query": "q=+xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "status": 400,
+      "expected": {
+        "field": "q",
+        "reason": "too_long"
+      }
+    },
+    {
+      "name": "Character that PostgreSQL cannot store",
+      "dataset": "v1Sample",
+      "query": "q=a%00b",
+      "status": 400,
+      "expected": {
+        "field": "q",
+        "reason": "invalid"
+      }
+    },
+    {
+      "name": "Program must match a supported value",
+      "dataset": "v1Sample",
+      "query": "program=IGCSE",
+      "status": 400,
+      "expected": {
+        "field": "program",
+        "reason": "invalid"
+      }
+    },
+    {
+      "name": "Year is four digits and within range",
+      "dataset": "v1Sample",
+      "query": "year=1999",
+      "status": 400,
+      "expected": {
+        "field": "year",
+        "reason": "invalid"
+      }
+    },
+    {
+      "name": "Season uses an accepted URL code",
+      "dataset": "v1Sample",
+      "query": "season=w",
+      "status": 400,
+      "expected": {
+        "field": "season",
+        "reason": "invalid"
+      }
+    },
+    {
+      "name": "Component outside program range",
+      "dataset": "v1Sample",
+      "query": "program=igcse&component=3",
+      "status": 400,
+      "expected": {
+        "field": "component",
+        "reason": "invalid"
+      }
+    },
+    {
+      "name": "Empty numeric input",
+      "dataset": "v1Sample",
+      "query": "component=",
+      "status": 400,
+      "expected": {
+        "field": "component",
+        "reason": "invalid"
+      }
+    },
+    {
+      "name": "Invalid first field in parameter order",
+      "dataset": "v1Sample",
+      "query": "page=0&variant=4",
+      "status": 400,
+      "expected": {
+        "field": "variant",
+        "reason": "invalid"
+      }
+    },
+    {
+      "name": "Signed page",
+      "dataset": "v1Sample",
+      "query": "page=%2B1",
+      "status": 400,
+      "expected": {
+        "field": "page",
+        "reason": "invalid"
+      }
+    },
+    {
+      "name": "Decimal page",
+      "dataset": "v1Sample",
+      "query": "page=1.5",
+      "status": 400,
+      "expected": {
+        "field": "page",
+        "reason": "invalid"
+      }
+    },
+    {
+      "name": "Page exceeds configured maximum",
+      "dataset": "v1Sample",
+      "query": "page=10001",
+      "status": 400,
+      "expected": {
+        "field": "page",
+        "reason": "invalid"
+      }
+    },
+    {
+      "name": "Numeric overflow",
+      "dataset": "v1Sample",
+      "query": "page=2147483648",
+      "status": 400,
+      "expected": {
+        "field": "page",
+        "reason": "invalid"
+      }
+    }
+  ]
+}
