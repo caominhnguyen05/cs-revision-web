@@ -1,5 +1,6 @@
--- What the API may do in the database: read papers, and read and change
--- progress and attempts. It cannot see accounts, sessions or signing keys.
+-- What the API may do in the database: read papers, read and change progress and
+-- attempts, and save a role once. It cannot see accounts, sessions or signing
+-- keys.
 -- ApiTest runs all API tests with these permissions.
 -- Run it as the database owner, after creating the role and again whenever it
 -- changes: see docs/deployment.md.
@@ -11,3 +12,6 @@ GRANT SELECT, DELETE ON "attempt" TO cs_revision_api;
 -- The database sets "created_at". An attempt never moves to another paper or user.
 GRANT INSERT ("user_id", "id", "paper_id", "marks", "attempted_on") ON "attempt" TO cs_revision_api;
 GRANT UPDATE ("marks", "attempted_on") ON "attempt" TO cs_revision_api;
+-- A role is permanent, so there is no UPDATE or DELETE.
+GRANT SELECT ON "user_role" TO cs_revision_api;
+GRANT INSERT ("user_id", "role") ON "user_role" TO cs_revision_api;

@@ -8,9 +8,6 @@ import java.net.http.HttpResponse;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.Callable;
-import java.util.concurrent.CyclicBarrier;
-import java.util.concurrent.Executors;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -413,18 +410,6 @@ class AttemptsApiTest extends ApiTest {
 			assertThat(statuses).containsExactly(204, 201);
 			assertThat(ids(history(user, A))).containsExactly(id(2));
 			assertThat(progress(user)).contains("\"completed\":[\"" + A + "\"]");
-		}
-	}
-
-	/** Runs both on their own connections, started together. Returns both results. */
-	private static List<Integer> atOnce(Callable<Integer> first, Callable<Integer> second) throws Exception {
-		var start = new CyclicBarrier(2);
-		try (var executor = Executors.newFixedThreadPool(2)) {
-			var tasks = List.of(first, second).stream().map(task -> executor.submit(() -> {
-				start.await();
-				return task.call();
-			})).toList();
-			return List.of(tasks.get(0).get(), tasks.get(1).get());
 		}
 	}
 

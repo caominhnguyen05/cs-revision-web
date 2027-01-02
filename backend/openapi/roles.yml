@@ -1,0 +1,79 @@
+openapi: 3.0.3
+info:
+  title: CS Revision Hub roles
+  version: 1.0.0
+  description: >-
+    Whether a user teaches or learns. A request with unknown fields is refused.
+security:
+  - token: []
+paths:
+  /api/v1/me/role:
+    get:
+      summary: The user's role
+      responses:
+        '200':
+          description: The role is null until the user has chosen.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [role]
+                properties:
+                  role:
+                    nullable: true
+                    allOf:
+                      - $ref: '#/components/schemas/Role'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    put:
+      summary: Choose a role, once and for good
+      description: Repeating the request is safe.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Choice'
+      responses:
+        '200':
+          description: The user has this role, chosen now or before.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Choice'
+        '400':
+          description: The body does not have the right form.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          description: The user chose the other role before. Nothing changed.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [reason]
+                properties:
+                  reason:
+                    type: string
+                    enum: [ROLE_CHOSEN]
+components:
+  securitySchemes:
+    token:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Created by the Next.js server (docs/adr/0005). Its subject is the user ID.
+  schemas:
+    Role:
+      type: string
+      enum: [TEACHER, STUDENT]
+    Choice:
+      type: object
+      additionalProperties: false
+      required: [role]
+      properties:
+        role:
+          $ref: '#/components/schemas/Role'
+  responses:
+    Unauthorized:
+      description: The token is missing or invalid, or the account no longer exists.
