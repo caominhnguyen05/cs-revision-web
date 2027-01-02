@@ -8,7 +8,14 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import AttemptsLink from "@/components/attempts-link";
 import {
   Tooltip,
   TooltipContent,
@@ -22,6 +29,7 @@ export type PaperItem = {
   questionPaperUrl: string;
   markSchemeUrl: string;
   status: "todo" | "completed" | null;
+  hasAttempts: boolean;
 };
 
 export function PaperCard({ paper }: { paper: PaperItem }) {
@@ -64,6 +72,13 @@ export function PaperCard({ paper }: { paper: PaperItem }) {
           </a>
         </Button>
       </CardContent>
+      <CardFooter>
+        <AttemptsLink
+          paperId={paper.id}
+          hasAttempts={paper.hasAttempts}
+          className="w-full"
+        />
+      </CardFooter>
     </Card>
   );
 }

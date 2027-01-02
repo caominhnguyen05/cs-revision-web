@@ -10,6 +10,7 @@ A revision site for Cambridge Computer Science students (A-Level 9618 and IGCSE 
 - Grade threshold viewer
 - Sign in with email and password, Google or GitHub
 - Track papers as to-do or completed
+- Record scores for each attempt and follow the trend for each component
 - Links to official syllabuses
 
 Revision notes are a placeholder for now.
@@ -95,4 +96,4 @@ The default connection is `postgresql://postgres:postgres@127.0.0.1:5432/cs_revi
 
 ## Status
 
-Papers and progress have moved to the Spring Boot API ([plan](docs/plans/2026-12-31-spring-boot-migration.md)). Next: score tracking and progress analytics.
+Papers and progress have moved to the Spring Boot API ([plan](docs/plans/2026-12-31-spring-boot-migration.md)). Students can record scores and follow their progress ([plan](docs/plans/2027-01-02-attempts.md)). Next: ranked search.

@@ -11,21 +11,29 @@ test.use({ baseURL: `http://localhost:${OUTAGE_APP_PORT}` });
 const SERIES = "/past-papers/igcse?series=2024-mj";
 const PROGRESS = "/api/v1/me/progress";
 
-type Failure = { path: string; how: "refuse" | "hang" } | null;
+// "lose": the API makes the change, but its answer never arrives.
+type Failure = { path: string; how: "refuse" | "hang" | "lose" } | null;
 let failure: Failure = null;
 let server: Server;
 
 test.beforeAll(async () => {
   server = createServer(async (request, response) => {
-    if (failure && request.url!.startsWith(failure.path)) {
-      if (failure.how === "refuse") response.writeHead(503).end();
-      return;
-    }
-    const { authorization } = request.headers;
+    const how = request.url!.startsWith(failure?.path ?? "none") && failure?.how;
+    if (how === "refuse") response.writeHead(503).end();
+    if (how === "refuse" || how === "hang") return;
+
+    const chunks: Buffer[] = [];
+    for await (const chunk of request) chunks.push(chunk);
+    const { authorization, "content-type": type } = request.headers;
     const answer = await fetch(`${process.env.SPRING_API_URL}${request.url}`, {
       method: request.method,
-      headers: authorization ? { authorization } : {},
+      headers: {
+        ...(authorization && { authorization }),
+        ...(type && { "Content-Type": type }),
+      },
+      body: chunks.length ? Buffer.concat(chunks) : undefined,
     });
+    if (how === "lose") return;
     response.writeHead(answer.status, { "Content-Type": "application/json" });
     response.end(Buffer.from(await answer.arrayBuffer()));
   });
@@ -91,5 +99,52 @@ test("a change that gets no answer is reported as failed", async ({ page }) => {
   await page.reload();
   await expect(
     paper11(page).getByRole("button", { name: "Add to To-do" })
+  ).toBeVisible();
+});
+
+test("an attempt whose answer was lost can be saved again without a copy", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto("/profile/attempts/0478_s24_qp_11");
+  const items = page
+    .getByRole("list", { name: "Attempts" })
+    .getByRole("listitem");
+  await page.getByLabel("Marks out of 75").fill("60");
+
+  failure = { path: "/api/v1/me/attempts/", how: "lose" };
+  const save = page.getByRole("button", { name: "Save attempt" });
+  await save.click();
+  await expect(
+    page.getByText("We could not confirm that this attempt was saved.")
+  ).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByLabel("Marks out of 75")).toHaveValue("60");
+
+  // Reloading shows that it was saved. The form still has the same attempt.
+  failure = null;
+  await page.reload();
+  await expect(items).toHaveText([/60 out of 75/]);
+  await expect(page.getByLabel("Marks out of 75")).toHaveValue("60");
+  await save.click();
+  await expect(page.getByText("Attempt saved.")).toBeVisible();
+  await expect(items).toHaveText([/60 out of 75/]);
+});
+
+test("attempts that cannot be read are an error, not an empty history", async ({
+  page,
+}) => {
+  await signIn(page);
+  failure = { path: "/api/v1/me/attempts", how: "refuse" };
+  await page.goto("/profile/attempts/0478_s24_qp_11");
+  await expect(
+    page.getByRole("heading", {
+      name: "Your attempts are temporarily unavailable",
+    })
+  ).toBeVisible();
+
+  failure = null;
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(
+    page.getByText("You have not recorded an attempt at this paper yet.")
   ).toBeVisible();
 });

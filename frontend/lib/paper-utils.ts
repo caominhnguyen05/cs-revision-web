@@ -9,6 +9,21 @@ export const isProgram = (value: string): value is Program =>
 export const isPaperId = (value: unknown): value is string =>
   typeof value === "string" && /^(0478|9618)_[sw]\d{2}_qp_\d{2}$/.test(value);
 
+export const programs: Record<Program, { name: string; code: string }> = {
+  "a-level": { name: "A-Level", code: "9618" },
+  igcse: { name: "IGCSE", code: "0478" },
+};
+
+/** What a student calls a paper. */
+export const describePaper = (paperId: string) => {
+  const program: Program = paperId.startsWith("9618_") ? "a-level" : "igcse";
+  return {
+    program,
+    number: paperId.split("_")[3], // "12" in "Paper 12"
+    series: parseFileName(paperId)?.displayName ?? "",
+  };
+};
+
 export const paperFiles = (paperId: string) => ({
   qp: `${paperId}.pdf`,
   ms: `${paperId.replace("_qp_", "_ms_")}.pdf`,

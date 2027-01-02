@@ -51,6 +51,7 @@ export default async function Page({
           : progress?.todo.includes(id)
           ? "todo"
           : null,
+        hasAttempts: progress?.attempted.includes(id) ?? false,
       };
     }
   );

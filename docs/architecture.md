@@ -26,6 +26,7 @@ The browser never calls the API. Next.js does, at `SPRING_API_URL`, through `lib
 - The past papers page is rendered on the server with the chosen series and the student's progress. Only the tabs, sidebar and to-do buttons need JavaScript.
 - Server Components read the session through `lib/session.ts`, which looks it up once per request.
 - Paper list changes are Server Actions in `lib/actions/`. Each one validates the paper ID, calls the API for the signed-in user, then refreshes the page in view.
+- The attempts form gives each submission an ID and keeps it, with the marks and date, in the tab's `sessionStorage` until the API answers. So trying again after a timeout, a reload or an expired session cannot save an attempt twice or lose what was typed.
 - For each request about progress, Next.js checks the session and creates a token that names the user for five minutes ([ADR 0005](adr/0005-short-lived-api-tokens.md)). The API takes the user only from that token.
 - If the API fails or does not answer in 10 seconds, the page shows an error with a retry button, and a change is reported as failed. Nothing is shown as an empty list or repeated automatically.
 - Sign-in, sign-up, sign-out and OAuth callbacks go through `app/api/auth/[...all]`, where Better Auth applies rate limits per IP address.
@@ -36,7 +37,7 @@ The browser never calls the API. Next.js does, at `SPRING_API_URL`, through `lib
 - **Signing keys:** `Jwks`, for the tokens that identify a user to the API.
 - **Rate limits:** `RateLimit`, shared by all server instances.
 - **Progress:** `UserPaper`, one row per user and paper with a `TODO` or `COMPLETED` status. Only the API reads and writes it. The site calls it through `lib/progress.ts`.
-- **Attempts:** `attempt`, one row per recorded score. Its ID comes from the browser, so a repeated save is stored once. Percentages, best, latest and trends are calculated on every read. A paper with attempts counts as completed, whether or not it is marked in `UserPaper`. The site does not use attempts yet.
+- **Attempts:** `attempt`, one row per recorded score. Its ID comes from the browser, so a repeated save is stored once. Percentages, best, latest and trends are calculated on every read. A paper with attempts counts as completed, whether or not it is marked in `UserPaper`. The site calls it through `lib/attempts.ts`.
 - **One change at a time:** every change to progress or attempts first takes a PostgreSQL advisory lock for that user and paper, held until the transaction ends. Without it, saving a score while adding the same paper to the to-do list could leave it both completed and to-do. A row lock would not help, because there may be no row yet.
 - **Paper catalogue:** `Paper`, with IDs such as `9618_s24_qp_11` and the maximum mark ([evidence](evidence/paper-max-marks.md)). The API lists it to anyone. The site caches the list for five minutes, so new papers appear within that time after a migration, without a deployment. File names and links are built from the IDs. PDFs are linked, not stored.
 
@@ -44,7 +45,6 @@ The browser never calls the API. Next.js does, at `SPRING_API_URL`, through `lib
 
 | Today | Direction |
 |---|---|
-| Scores are recorded only through the API | [Attempt history and trends](plans/2027-01-02-attempts.md) on the site |
 | Code grouped by type | Feature-based structure ([ADR 0001](adr/0001-feature-based-structure.md)) |
 
 ## Delivery

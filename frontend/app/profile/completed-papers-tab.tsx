@@ -3,24 +3,34 @@ import { Card, CardContent } from "@/components/ui/card";
 import { removeCompletedPaper } from "@/lib/actions/paper-actions";
 import { CheckCircle2, CheckSquare, CircleX, Plus } from "lucide-react";
 import Link from "next/link";
+import { useTransition } from "react";
 import { toast } from "sonner";
+import AttemptsLink from "@/components/attempts-link";
 
 export default function CompletedPastPapersTab({
   papers,
-  refreshLists,
+  attempted,
 }: {
   papers: string[];
-  refreshLists: () => void;
+  attempted: string[];
 }) {
-  const handleRemovePaper = async (paperId: string) => {
-    try {
-      await removeCompletedPaper(paperId);
-      await refreshLists();
-      toast.success(`Removed from Completed paper: ${paperId}`);
-    } catch (error) {
-      toast.error("Failed to remove from Completed.");
-    }
-  };
+  const [isPending, startTransition] = useTransition();
+
+  // The action revalidates this page, so the new list arrives as props.
+  const handleRemovePaper = (paperId: string) =>
+    startTransition(async () => {
+      try {
+        if (await removeCompletedPaper(paperId)) {
+          toast.success(`Removed from Completed paper: ${paperId}`);
+        } else {
+          toast.info(
+            "This paper has recorded attempts, so it stays completed."
+          );
+        }
+      } catch {
+        toast.error("Failed to remove from Completed.");
+      }
+    });
 
   return (
     <div className="grid gap-6">
@@ -46,20 +56,28 @@ export default function CompletedPastPapersTab({
         {papers.length > 0 ? (
           papers.map((paperId) => (
             <Card key={paperId} className="py-0.2">
-              <CardContent className="p-4 flex items-center justify-between">
+              <CardContent className="p-4 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2 text-green-600">
                   <CheckCircle2 className="h-5 w-5" />
                   <span className="font-mono font-medium">{paperId}</span>
                 </div>
 
-                <Button
-                  size="sm"
-                  className="cursor-pointer"
-                  onClick={() => handleRemovePaper(paperId)}
-                >
-                  <CircleX className="mr-2 h-4 w-4" />
-                  Unmark Completed
-                </Button>
+                {attempted.includes(paperId) ? (
+                  <AttemptsLink paperId={paperId} hasAttempts />
+                ) : (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <AttemptsLink paperId={paperId} />
+                    <Button
+                      size="sm"
+                      className="cursor-pointer"
+                      disabled={isPending}
+                      onClick={() => handleRemovePaper(paperId)}
+                    >
+                      <CircleX className="mr-2 h-4 w-4" />
+                      Unmark Completed
+                    </Button>
+                  </div>
+                )}
               </CardContent>
             </Card>
           ))

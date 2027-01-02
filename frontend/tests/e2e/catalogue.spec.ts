@@ -23,7 +23,10 @@ const describePage = async (page: Page) => {
     cards.map((card) =>
       [
         card.querySelector('[data-slot="card-title"]')?.textContent?.trim(),
-        ...Array.from(card.querySelectorAll("a"), (a) => a.getAttribute("href")),
+        // The documents. Links within the site are not part of the catalogue.
+        ...Array.from(card.querySelectorAll('a[href^="https:"]'), (a) =>
+          a.getAttribute("href")
+        ),
       ].join("\n    ")
     )
   );
