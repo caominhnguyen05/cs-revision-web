@@ -26,6 +26,13 @@ class InputTest {
 		assertThat(Input.requireText("\uD83D\uDE00".repeat(200), 200)).hasSize(400);
 	}
 
+	/** Pasted text often has non-breaking spaces. */
+	@Test
+	void nonBreakingSpacesAreSpaces() {
+		assertThat(Input.requireText("\u00A0\u2007 Logic\u00A0gates \u202F", 200)).isEqualTo("Logic\u00A0gates");
+		assertBadRequest(() -> Input.requireText("\u00A0 \u00A0", 200));
+	}
+
 	static Stream<String> unusableText() {
 		return Stream.of("   ", "", null, "a\u0000b", "a\u0000", "a".repeat(201));
 	}

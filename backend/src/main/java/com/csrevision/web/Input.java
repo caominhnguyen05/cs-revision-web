@@ -33,12 +33,29 @@ public final class Input {
 		if (value.indexOf('\0') >= 0) {
 			throw invalid("Text must not contain NUL characters");
 		}
-		String text = value.strip();
+		String text = trim(value);
 		// Characters as the database counts them, not UTF-16 units.
 		if (text.codePointCount(0, text.length()) > max) {
 			throw invalid("Text is longer than " + max + " characters");
 		}
 		return text;
+	}
+
+	/** Like strip(), but non-breaking spaces are spaces too. */
+	private static String trim(String value) {
+		int start = 0;
+		int end = value.length();
+		while (start < end && isSpace(value.charAt(start))) {
+			start++;
+		}
+		while (end > start && isSpace(value.charAt(end - 1))) {
+			end--;
+		}
+		return value.substring(start, end);
+	}
+
+	private static boolean isSpace(char c) {
+		return Character.isWhitespace(c) || Character.isSpaceChar(c);
 	}
 
 	/** Only web links, because a link such as "javascript:" would run on the site. */
