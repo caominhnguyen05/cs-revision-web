@@ -1,6 +1,6 @@
 # Paper search fixtures
 
-Use [cases.json](cases.json) in Spring HTTP tests and Next.js tests. The fixtures describe the [public search contract](../../../backend/openapi/papers.yml) and are intended for S2–S4.
+[cases.json](cases.json) describes the [public search contract](../../../backend/openapi/papers.yml) with examples. `PaperSearchFixtureTest` runs them against the API, and `paper-search-params.test.ts` checks that the site accepts and rejects the same queries.
 
 - **v1Sample** is a fixed set of paper IDs from Flyway V1, with both programs, variants, and multiple series. Use exactly these rows for the fixture. Tests against the full live or seeded catalogue should use separate expectations.
 - **synthetic** defines the Cartesian product of syllabus codes, inclusive years, season codes, components and variants. It contains 132 papers. Derive the usual IDs and Paper fields from each combination. Every synthetic row has component 1. Use fixture-only values for any additional required database columns.
