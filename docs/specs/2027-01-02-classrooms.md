@@ -1,6 +1,6 @@
 # Classrooms for tutors and their students
 
-Approved design • 2 January 2027 • main at 8b82901
+Approved design • 2 January 2027 • [Implementation plan](../plans/2027-01-02-classrooms.md)
 
 Private tutors plan lessons, set homework from them, and grade what comes back, all on the site their students already use for past papers. Students see their lessons, deadlines and feedback in one place. Everyone else keeps using the site exactly as today.
 
@@ -248,7 +248,7 @@ Each release is useful by itself and follows the [usual order](../plans/2027-01-
 | 4 | Homework | Homework, submissions, deadlines in the calendar, their notifications |
 | 5 | Grading | Marks, feedback, locking and their notifications |
 
-Attempts should be released first, because both change the profile and `api-role.sql`.
+This builds on the attempts release, which changed the profile and `api-role.sql`.
 
 ## How it is tested
 
