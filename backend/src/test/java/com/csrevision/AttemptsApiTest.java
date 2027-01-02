@@ -326,13 +326,15 @@ class AttemptsApiTest extends ApiTest {
 	@Test
 	void aPaperWithAttemptsCannotBeDeleted() throws Exception {
 		String user = createUser();
-		save(user, UUID.randomUUID(), A, 60, "2024-05-01");
+		// No other test uses this paper, so only the attempt protects it.
+		String paper = "9618_s25_qp_12";
+		save(user, UUID.randomUUID(), paper, 60, "2024-05-01");
 
-		assertThatThrownBy(() -> TestDatabase.execute(URL, "DELETE FROM \"paper\" WHERE \"id\" = '" + A + "'"))
+		assertThatThrownBy(() -> TestDatabase.execute(URL, "DELETE FROM \"paper\" WHERE \"id\" = '" + paper + "'"))
 				.isInstanceOf(SQLException.class)
 				.hasMessageContaining("attempt_paper_id_fkey");
 
-		assertThat(history(user, A).get("items")).hasSize(1);
+		assertThat(history(user, paper).get("items")).hasSize(1);
 	}
 
 	@Test

@@ -264,6 +264,8 @@ test("attempts can be managed with the keyboard, and the focus is never lost", a
     for (const key of keys) await page.keyboard.press(key);
   };
 
+  // The form first arrives hidden, behind the loading page, and then has no date.
+  await expect(page.getByLabel("Date")).not.toHaveValue("");
   await marks(page).focus();
   await page.keyboard.type("40");
   await press("Enter");
