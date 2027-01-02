@@ -19,7 +19,8 @@ const within = (value: string, min: number, max: number) =>
 const invalidMessage = (field: Field, value: string, values: SearchValues) => {
   switch (field) {
     case "q":
-      return [...value].length > 100 ? "Use at most 100 characters in the search." : undefined;
+      if ([...value].length > 100) return "Use at most 100 characters in the search.";
+      return value.includes("\0") ? "Remove the hidden character from the search." : undefined;
     case "program":
       return !isProgram(value) ? "Choose A-Level or IGCSE." : undefined;
     case "year":

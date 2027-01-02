@@ -14,6 +14,7 @@ import {
   type SearchParams,
 } from "@/lib/paper-search-params";
 import { buildPaperUrl, paperFiles, parseFileName } from "@/lib/paper-utils";
+import { ClearFilters, ResettableForm } from "./resettable-form";
 
 export const metadata = { title: "Search past papers | CS Revision Hub" };
 
@@ -30,7 +31,7 @@ function SearchForm({ values, error }: ReturnType<typeof parsePaperSearch>) {
     "aria-describedby": error?.field === field ? "search-error" : undefined,
   });
   return (
-    <form action={`${searchPath}/submit`} method="get" className="space-y-4 rounded-lg border p-4 sm:p-6">
+    <ResettableForm action={`${searchPath}/submit`} method="get" className="space-y-4 rounded-lg border p-4 sm:p-6">
       <div className="space-y-2">
         <Label htmlFor="q">Paper code or search text</Label>
         <Input id="q" name="q" type="search" defaultValue={values.q}
@@ -60,9 +61,9 @@ function SearchForm({ values, error }: ReturnType<typeof parsePaperSearch>) {
       </div>
       <div className="flex flex-wrap gap-2">
         <Button type="submit"><Search aria-hidden="true" /> Search</Button>
-        <Button asChild variant="ghost"><Link href={searchPath}>Clear filters</Link></Button>
+        <ClearFilters href={searchPath} />
       </div>
-    </form>
+    </ResettableForm>
   );
 }
 
