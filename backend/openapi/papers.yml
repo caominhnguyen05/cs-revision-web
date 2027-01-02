@@ -23,8 +23,139 @@ paths:
                   $ref: '#/components/schemas/Paper'
         '400':
           description: The program is missing or unsupported.
+  /api/v1/papers/search:
+    get:
+      operationId: searchPapers
+      summary: Search the public paper catalogue across both exam programs
+      security: []
+      description: |
+        All search parameters are optional and single-valued. Ignore unrecognized
+        query keys. Validate recognized keys before searching. Reject any repeated
+        recognized key, including identical values. For multiple errors, report the
+        first invalid field in parameter order below.
+
+        Combine explicit filters and query terms with AND. Rank exact paper IDs
+        first, then exact syllabus and paper-number pairs, then stronger metadata
+        token matches. Break ties by descending year, Oct/Nov before May/June,
+        ascending syllabus code, component, variant and ID.
+      parameters:
+        - name: q
+          in: query
+          description: |
+            Paper code or metadata text. Omitted, empty and whitespace-only values
+            have the same meaning. Apply the length limit to the decoded value in
+            Unicode code points before trimming or normalizing.
+          allowEmptyValue: true
+          schema:
+            type: string
+            maxLength: 100
+          examples:
+            syllabusAndNumber:
+              value: '9618/12'
+            syllabusSeriesAndNumber:
+              value: '9618 s24 12'
+            canonicalId:
+              value: '0478_s24_qp_11'
+            seriesAndComponent:
+              value: 'May June 2024 paper 1'
+        - name: program
+          in: query
+          schema:
+            $ref: '#/components/schemas/Program'
+        - name: year
+          in: query
+          description: Four ASCII decimal digits.
+          schema:
+            type: integer
+            minimum: 2000
+            maximum: 2099
+        - name: season
+          in: query
+          description: mj means May/June and on means October/November.
+          schema:
+            type: string
+            enum: [mj, 'on']
+        - name: component
+          in: query
+          description: Only 1 and 2 are valid when program=igcse is explicit.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 4
+        - name: variant
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 3
+        - name: page
+          in: query
+          description: One-based page number.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10000
+            default: 1
+      responses:
+        '200':
+          description: |
+            Ranked results. The total is the number of matches before paging.
+            A valid page beyond the last match has empty items and the real total.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaperSearchPage'
+              examples:
+                outOfRange:
+                  value: { items: [], total: 6, page: 2, pageSize: 20 }
+        '400':
+          description: |
+            A recognized parameter is invalid. Numeric inputs must be nonempty
+            ASCII decimal digits, with no signs, decimal point or overflow.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaperSearchError'
+              examples:
+                repeatedPage:
+                  value: { field: page, reason: duplicate }
 components:
   schemas:
+    PaperSearchPage:
+      type: object
+      required: [items, total, page, pageSize]
+      properties:
+        items:
+          type: array
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/Paper'
+        total:
+          type: integer
+          format: int64
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+          maximum: 10000
+        pageSize:
+          type: integer
+          enum: [20]
+    PaperSearchError:
+      type: object
+      description: Machine-readable validation failure. Do not include the raw input.
+      additionalProperties: false
+      required: [field, reason]
+      properties:
+        field:
+          type: string
+          enum: [q, program, year, season, component, variant, page]
+        reason:
+          type: string
+          description: |
+            duplicate means repeated key, too_long means q exceeds its limit,
+            and invalid covers all other invalid values and filter combinations.
+          enum: [duplicate, too_long, invalid]
     Program:
       type: string
       enum: [a-level, igcse]

@@ -17,7 +17,7 @@ import org.springframework.util.StringUtils;
 
 /**
  * Every request needs a token from the Next.js app, except health checks and the
- * public list of papers.
+ * public paper listing and search.
  * application.yaml sets the trusted issuer, audience, algorithm and key URL.
  */
 @Configuration(proxyBeanMethods = false)
@@ -30,7 +30,7 @@ class SecurityConfig {
 						// Otherwise a server error would reach the caller as 401.
 						.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
 						.requestMatchers("/actuator/health/**").permitAll()
-						.requestMatchers(HttpMethod.GET, "/api/v1/papers").permitAll()
+						.requestMatchers(HttpMethod.GET, "/api/v1/papers", "/api/v1/papers/search").permitAll()
 						.anyRequest().authenticated())
 				.oauth2ResourceServer(server -> server.jwt(Customizer.withDefaults()))
 				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
