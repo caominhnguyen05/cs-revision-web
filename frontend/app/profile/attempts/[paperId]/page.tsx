@@ -30,7 +30,7 @@ export default async function AttemptsPage({
 }) {
   const { paperId } = await params;
   if (!isPaperId(paperId)) notFound();
-  if (!(await getSession())) redirect("/auth");
+  if (!(await getSession())) redirect(`/auth?paper=${paperId}`);
 
   const history = await getAttemptHistory(paperId);
   if (!history) notFound();

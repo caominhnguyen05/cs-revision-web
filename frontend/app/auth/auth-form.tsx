@@ -32,7 +32,7 @@ const getAuthErrorMessage = (error: { status: number; message?: string }) => {
   return error.message;
 };
 
-export default function AuthenticationForm() {
+export default function AuthenticationForm({ returnTo }: { returnTo: string }) {
   const [isSignIn, setIsSignIn] = useState(true);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -49,7 +49,7 @@ export default function AuthenticationForm() {
       // On success the browser is redirected to the provider.
       const { error } = await authClient.signIn.social({
         provider,
-        callbackURL: "/",
+        callbackURL: returnTo,
       });
       if (error) setError(getAuthErrorMessage(error));
     } catch {
@@ -73,7 +73,7 @@ export default function AuthenticationForm() {
         setError(getAuthErrorMessage(error));
         return;
       }
-      router.replace("/");
+      router.replace(returnTo);
       router.refresh();
     } catch {
       setError(CONNECTION_ERROR);

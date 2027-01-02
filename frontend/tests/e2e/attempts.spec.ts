@@ -1,11 +1,12 @@
 import type { Page } from "@playwright/test";
 import { setSessionExpiry, sql } from "./database";
-import { expect, signUp, test } from "./fixtures";
+import { expect, PASSWORD, signUp, test } from "./fixtures";
 
 const PAPER = "0478_s24_qp_11"; // 75 marks
 const SERIES = "/past-papers/igcse?series=2024-mj";
 
 const history = (paperId = PAPER) => `/profile/attempts/${paperId}`;
+const signInPage = (paperId = PAPER) => `/auth?paper=${paperId}`;
 const marks = (page: Page) => page.getByLabel(/^Marks out of/);
 // Within the list, because notifications are list items too.
 const items = (page: Page) =>
@@ -183,11 +184,13 @@ test("an expired session asks to sign in and keeps what was typed", async ({
   await marks(page).fill("33");
   await page.getByLabel("Date").fill("2026-12-05");
   await save(page).click();
-  await expect(page).toHaveURL("/auth");
+  await expect(page).toHaveURL(signInPage());
   await expect(page.getByText("Your session has expired.")).toBeVisible();
 
-  await signUp(page, baseURL!);
-  await page.goto(history());
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.locator("form").getByRole("button", { name: "Sign In" }).click();
+  await expect(page).toHaveURL(history());
   await expect(marks(page)).toHaveValue("33");
   await expect(page.getByLabel("Date")).toHaveValue("2026-12-05");
   await save(page).click();
@@ -299,7 +302,7 @@ test("attempts can be managed with the keyboard, and the focus is never lost", a
 
 test("attempts are private", async ({ browser, page, baseURL }) => {
   await page.goto(history());
-  await expect(page).toHaveURL("/auth");
+  await expect(page).toHaveURL(signInPage());
 
   await signUp(page, baseURL!);
   await page.goto(history());
