@@ -55,7 +55,7 @@ class PapersApiTest extends ApiTest {
 
 	@Test
 	void onlyTheExactSearchGetIsPublic() throws Exception {
-		assertThat(send("GET", "/api/v1/papers/search", null).statusCode()).isNotIn(401, 403);
+		assertThat(send("GET", "/api/v1/papers/search", null).statusCode()).isEqualTo(200);
 		assertThat(send("POST", "/api/v1/papers/search", null).statusCode()).isEqualTo(401);
 		assertThat(send("GET", "/api/v1/papers/search/extra", null).statusCode()).isEqualTo(401);
 		assertThat(send("GET", "/api/v1/me/progress", null).statusCode()).isEqualTo(401);
