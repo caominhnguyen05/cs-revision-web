@@ -31,6 +31,7 @@ The browser never calls the API. Next.js does, at `SPRING_API_URL`, through `lib
 - For each request about progress, Next.js checks the session and creates a token that names the user for five minutes ([ADR 0005](adr/0005-short-lived-api-tokens.md)). The API takes the user only from that token.
 - If the API fails or does not answer in 10 seconds, the page shows an error with a retry button, and a change is reported as failed. Nothing is shown as an empty list or repeated automatically.
 - Sign-in, sign-up, sign-out and OAuth callbacks go through `app/api/auth/[...all]`, where Better Auth applies rate limits per IP address.
+- A signed-out student who opens an attempts page signs in at `/auth?paper=<paper ID>` and then returns to that page. The address holds a validated paper ID, not a URL to return to, so a link to the sign-in page cannot redirect to another site.
 
 ## Data
 
