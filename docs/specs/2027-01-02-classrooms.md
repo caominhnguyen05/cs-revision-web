@@ -1,10 +1,10 @@
 # Classrooms for tutors and their students
 
-Proposed design • 2 January 2027 • main at 8b82901
+Approved design • 2 January 2027 • main at 8b82901
 
 Private tutors plan lessons, set homework from them, and grade what comes back, all on the site their students already use for past papers. Students see their lessons, deadlines and feedback in one place. Everyone else keeps using the site exactly as today.
 
-Points marked † were filled in while writing this document and have not been discussed. So were the goals below and the details under Technical design, How it is tested and Known consequences. The rest was agreed beforehand.
+Points marked † were filled in while writing this document and were approved with it. So were the goals below and the details under Technical design, How it is tested and Known consequences.
 
 ## Goals and limits
 
@@ -26,7 +26,7 @@ The A-Level Maths paper list is a separate project with its own design. Classroo
 - Everyone chooses **Teacher** or **Student** when signing up. The choice is permanent: there is no button to switch, and an account has one role.
 - A teacher sees everything on the site today, and can also create classrooms and lessons, set homework and grade it. A teacher cannot join a classroom.
 - A student sees everything on the site today, and the classrooms they have joined.
-- † The choice is its own step right after signing up, because Google and GitHub sign-ups never show the sign-up form. It asks for confirmation, since it cannot be undone. Nobody has a role until they answer.
+- † The choice is its own step right after signing up, because Google and GitHub sign-ups never show the sign-up form. It asks for confirmation, since it cannot be undone. Nobody has a role until they answer. Someone who came from an invitation finds **Student** already selected, and still confirms it.
 - † Accounts that exist today have no role. They are asked once, when they next sign in or open their profile, Classrooms or Calendar. Past papers and public pages never ask.
 - † If someone chose the wrong role, the site's owner can correct it in the database, or they can sign up with another email address.
 
