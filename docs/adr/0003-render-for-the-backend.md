@@ -26,11 +26,14 @@ Without the class data archive built into the image, the same starts took 24 s a
 
 ## Decision
 
-Use Render in its Frankfurt region, deployed from `backend/Dockerfile`. Use Free for development and staging. Move production to the paid instance before the live site depends on the API (step 4 of the plan).
+Use Render in its Frankfurt region, deployed from `backend/Dockerfile`. Use Free for now, including for the live site.
+
+The first version of this decision was to pay before the live site depended on the API. It changed on 2027-01-02: this is a personal project with few users, so the cost is not justified yet. Move to the paid instance when regular users notice the delay.
 
 ## Consequences
 
+- After 15 minutes without traffic, the next request has to start the API, which takes longer than the 10 seconds the site waits. A signed-in student then sees an error page with a retry button, and it works once the API has started. Papers that Vercel has already cached still show to signed-out visitors.
 - Render has a Frankfurt region, HTTPS, environment variables for secrets and HTTP health checks, and builds Java from a Dockerfile.
 - Use `/actuator/health/liveness` as Render's health check. It does not touch the database, so a database outage does not restart the service, and the checks do not keep Neon awake.
 - Memory is not a concern now. Measure again after adding Spring Security and the API.
-- Measure the real start time on Render before the live site uses the service.
+- The real start time on Render has not been measured.
