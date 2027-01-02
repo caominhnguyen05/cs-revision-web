@@ -1,38 +1,37 @@
-# Catalogue import and publishing
+# Adding papers from a CSV file
 
-Proposed third release • [Implementation plan](../plans/2027-01-02-publishing.md)
+Planned for later, after attempts and search • [Implementation plan](../plans/2027-01-02-publishing.md)
 
-A maintainer reviews a small CSV change in Git, previews its effect on a named database and explicitly publishes the reviewed batch. Students see new papers in browse and search and can record attempts against the correct maximum. No admin website or new hosted service is required.
+Cambridge publishes a few new papers a year. Today each one is added by writing an `INSERT` in a Flyway migration by hand, and nothing checks the IDs, the maximum marks or the links. A small script should write that migration from a reviewed CSV file.
 
-## Author a batch
+## Scope
 
-Use UTF-8 CSV with the exact header below. The second line illustrates the shape only. Replace the placeholder with the verified positive whole-number maximum before preview.
+Flyway stays the only way papers enter a database, so a new database always has the full catalogue. The script writes a file. It never connects to a database, and it needs no credentials, database role or server.
+
+Not included: an admin page, a command that publishes directly to a database, and corrections to existing papers. A correction is a migration written by hand, because it can change recorded percentages.
+
+## Input
+
+A UTF-8 CSV file with this exact header. Replace the placeholder with the verified maximum.
 
     paper_id,max_mark
     9618_s24_qp_12,<verified maximum>
 
-Each row describes a question paper. Derive the qualification, year, season, component and variant from its ID. For the example those are A-Level, 2024, May/June, 1 and 2. Derive both PDF links using the site's conventions. Verify every raw maximum against the matching Cambridge grade threshold table and include the source and page in the review. An open PDF alone proves nothing about the maximum.
+Everything else comes from the ID: here A-Level, 2024, May/June, component 1, variant 2. Take each maximum from the Cambridge grade threshold document for that series, and name the document in the pull request.
 
-## Preview before writing
+## Checks
 
-Preview is read-only. Show the target database label, input digest, row number, ID, maximum, derived fields, both link outcomes and one classification per row. Report totals and actionable errors.
-
-| Classification | Meaning |
+| Check | Problem it finds |
 |---|---|
-| New | Valid, both links checked, no matching ID or occupied metadata key |
-| Unchanged | Existing ID, all metadata and maximum identical, both links checked |
-| Invalid | Malformed input, duplicate within the file, unsupported code, nonpositive maximum, conflicting metadata or maximum, or a failed link check |
+| The ID matches a supported qualification, series, component and variant | Typing mistakes, mark scheme IDs |
+| The ID appears once in the file and in no earlier migration | Duplicates |
+| The maximum is a positive whole number | Missing or wrong marks |
+| Both links open a real PDF | Papers that are missing or named differently |
 
-Check both question paper and mark scheme for every parseable supported paper, including unchanged papers. Distinguish a missing file from a timeout or temporary provider failure. Either blocks publication until a successful preview. Missing rows in a batch have no effect on existing papers.
+The PDF site answers 200 with a web page when a file does not exist, so the last check has to look at the content, not the status. It also redirects, so follow redirects.
 
-## Publish deliberately
+One problem in any row means no file is written. The script lists every problem with its row number. A timeout is reported separately from a missing file, so that the maintainer knows to try again.
 
-- Require an explicit publish command tied to the previewed file and target. Refuse changed inputs or an unexpected database change and explain how to preview again.
-- A single invalid row blocks the entire batch. A database error leaves no partial inserts. Publishing an identical batch again adds zero papers and changes no existing row.
-- Existing papers, marks, links, progress and attempts cannot be overwritten or removed by this command. Corrections need separate review, including the impact on recorded percentages.
-- Report inserted and unchanged counts after commit. On a lost connection with an uncertain commit, preview again to reconcile the actual state. Search sees committed rows on the next uncached request. Browse can lag by the catalogue cache interval (currently five minutes) and revalidation.
-- A maintainer uses a separate restricted database login. The web API keeps read-only access to papers. A Git merge, application startup or preview never publishes to production.
+## Result
 
-## Change to the current rule
-
-Until the importer passes its release checks, keep adding papers with reviewed Flyway migrations including max_mark. At cutover freeze that historical catalogue in place. Flyway continues to own the schema, old seed data and exceptional reviewed repairs. Routine additions after cutover use immutable reviewed CSV batches and the publisher. A fresh environment runs Flyway and replays published batches. Never add the same new paper through both workflows.
+One new migration that inserts all the rows, or none if it fails. It goes through a pull request like any other migration, and someone runs it in production by hand. Browse shows the papers within five minutes.
