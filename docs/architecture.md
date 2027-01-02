@@ -24,6 +24,7 @@ The browser never calls the API. Next.js does, at `SPRING_API_URL`, through `lib
 - The home, books, syllabus, revision notes and program selection pages are generated at build time and served from Vercel's CDN. The navigation bar reads the session in the browser, so these pages contain nothing about the user.
 - `/auth`, `/profile` and `/past-papers/[program]` read the session on the server and are rendered on every request.
 - The past papers page is rendered on the server with the chosen series and the student's progress. Only the tabs, sidebar and to-do buttons need JavaScript.
+- `/past-papers/search` renders public catalogue results on the server. Next.js sends the URL filters to Spring, which ranks and pages the papers in PostgreSQL. The search form uses GET, and its URLs can be shared with signed-out visitors.
 - Server Components read the session through `lib/session.ts`, which looks it up once per request.
 - Paper list changes are Server Actions in `lib/actions/`. Each one validates the paper ID, calls the API for the signed-in user, then refreshes the page in view.
 - The attempts form gives each submission an ID and keeps it, with the marks and date, in the tab's `sessionStorage` until the API answers. So trying again after a timeout, a reload or an expired session cannot save an attempt twice or lose what was typed.
