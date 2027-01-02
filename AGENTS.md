@@ -63,4 +63,5 @@ The target is a feature-based `src/` layout ([ADR 0001](docs/adr/0001-feature-ba
 
 - Branch from `main`; all changes go through a pull request
 - Small, single-purpose pull requests; imperative commit subjects
+- Do not credit an AI tool: no `Co-Authored-By: Claude` line in commit messages, and no "Generated with Claude Code" line in pull request descriptions
 - Do not push, merge or deploy unless asked
