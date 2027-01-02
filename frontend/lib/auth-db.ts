@@ -12,8 +12,7 @@ types.setTypeParser(
 
 /**
  * pg checks the server certificate for "require" today but plans to stop, so
- * ask for the check by name. Do not change DATABASE_URL itself: Prisma reads it
- * too, and for "verify-full" it accepts a connection without TLS.
+ * ask for the check by name. Neon's connection strings say "require".
  */
 const connectionString = () => {
   const url = new URL(process.env.DATABASE_URL!);
@@ -42,7 +41,7 @@ const createPool = () => {
 
 const globalForAuth = globalThis as unknown as { authPool?: Pool };
 
-/** Used only by Better Auth. Other code uses lib/prisma.ts. */
+/** Used only by Better Auth. The API owns all other data. */
 export const authPool = globalForAuth.authPool ?? createPool();
 
 // Reuse the pool across hot reloads so development does not exhaust connections.

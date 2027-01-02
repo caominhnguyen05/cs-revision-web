@@ -27,7 +27,7 @@ import org.junit.jupiter.params.provider.CsvSource;
  */
 class MigrationTest {
 
-	private static final Path PRISMA_MIGRATIONS = Path.of("../frontend/prisma/migrations");
+	private static final Path PRISMA_MIGRATIONS = Path.of("src/test/resources/prisma-migrations");
 	private static final String PRISMA_BUILT = "migration_test_prisma_" + suffix();
 
 	/** Every row that a user could notice losing. */

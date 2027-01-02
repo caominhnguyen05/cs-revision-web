@@ -6,7 +6,7 @@ CS Revision Hub: a Next.js 15 App Router app for Cambridge Computer Science past
 
 Run these in `frontend/`.
 
-- `npm ci` installs dependencies and generates the Prisma client
+- `npm ci` installs dependencies
 - `npm run lint`, `npm test` and `npm run build` must pass before a pull request
 - `npm run test:e2e` packages the API, migrates a local test database and runs Playwright against the production build of the site (see the README). Run `npm run build` first
 - In `backend/`, `./mvnw verify` builds and tests the Spring Boot API. It needs JDK 21 and the local test database
@@ -23,7 +23,6 @@ Inside `frontend/`:
 - `app/` routes and route-specific components
 - `components/` shared components; `components/ui/` is shadcn/ui
 - `lib/` auth, server actions, helpers and the API client
-- `prisma/` schema for the Prisma client, and the frozen migrations
 - `lib/*.test.ts` unit tests, next to the code; `tests/e2e/` Playwright tests
 
 The target is a feature-based `src/` layout ([ADR 0001](docs/adr/0001-feature-based-structure.md)). Move code only as part of a task that asks for it, one feature per pull request.
@@ -36,16 +35,16 @@ The target is a feature-based `src/` layout ([ADR 0001](docs/adr/0001-feature-ba
 - In Server Components, read the session with `getSession` from `lib/session.ts`
 - Do not read the session, cookies or headers in the root layout: it would stop every public page from being static
 - Never pass the whole session object to a Client Component; pass only the fields it shows
-- Import the shared Prisma client from `lib/prisma.ts`. Do not add another `new PrismaClient()`
-- `lib/auth-db.ts` is the connection pool for Better Auth only. Its dates must stay in UTC
+- `lib/auth-db.ts` is the connection pool for Better Auth only: all other data comes from the API. Its dates must stay in UTC
+- In end-to-end tests, use `sql` from `tests/e2e/database.ts` for what no page shows
 - Reuse `components/ui/` before writing a new primitive
 
 ## Database
 
-- Flyway owns the schema: migrations are in `backend/src/main/resources/db/migration` ([guide](docs/database-migrations.md)). `frontend/prisma/migrations` is a frozen archive; do not run `prisma migrate`
+- Flyway owns the schema: migrations are in `backend/src/main/resources/db/migration` ([guide](docs/database-migrations.md)). `backend/src/test/resources/prisma-migrations` is a frozen archive that `MigrationTest` uses
 - Never edit an applied migration; add a new one
 - Never run migrations or write test data against production
-- Schema changes need a plan for existing data. Keep `prisma/schema.prisma` in step with them
+- Schema changes need a plan for existing data
 - Read and write progress through `lib/progress.ts`, and papers through `lib/paper-catalogue.ts`. Both call the API through `lib/api.ts`
 - New papers go in a new Flyway migration that inserts them into `paper`. Then update the catalogue baselines (see the README)
 

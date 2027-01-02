@@ -16,7 +16,7 @@ Revision notes are a placeholder for now.
 
 ## Tech stack
 
-Next.js 15 (App Router, Server Actions), React 19, TypeScript, Tailwind CSS 4 with shadcn/ui, Better Auth, Prisma 6, PostgreSQL (Neon), deployed on Vercel. Papers and progress come from a Spring Boot 4 API (Java 21) in [backend/](backend/).
+Next.js 15 (App Router, Server Actions), React 19, TypeScript, Tailwind CSS 4 with shadcn/ui, Better Auth, PostgreSQL (Neon), deployed on Vercel. Papers and progress come from a Spring Boot 4 API (Java 21) in [backend/](backend/).
 
 ## Getting started
 
@@ -94,7 +94,4 @@ The default connection is `postgresql://postgres:postgres@127.0.0.1:5432/cs_revi
 
 ## Status
 
-The project is being restructured. Planned work, in order:
-
-1. Finish moving papers and progress to the Spring Boot API ([plan](docs/plans/2026-12-31-spring-boot-migration.md))
-2. Add score tracking and progress analytics
+Papers and progress have moved to the Spring Boot API ([plan](docs/plans/2026-12-31-spring-boot-migration.md)). Next: score tracking and progress analytics.

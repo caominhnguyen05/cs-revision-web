@@ -2,6 +2,10 @@
 
 **Proposed against main at 0b1dc46 (PR #10).** The migration is complete when the current Next.js app runs against a Spring Boot API and the existing Neon PostgreSQL database, a fresh checkout can start both services, and installation, builds, tests and deployments work without Prisma. Score tracking, ranked search, catalogue imports and recommendations come afterwards.
 
+**Status:** done. The live site has used the API for papers and progress since 2027-01-02, and nothing uses Prisma. Not done: a separate API for previews, and a measured start time on Render.
+
+**Change to steps 4 to 6:** there is no temporary switch between the old and new code. None of these steps changes a table, and both versions follow the same rules, so the way back is to redeploy the previous version of the site.
+
 ## Service boundaries
 
 Keep one repository. Add a single Java 21 application in `backend/` with a Maven wrapper, Spring Web, Spring Security, Spring JDBC, the PostgreSQL driver and Flyway with PostgreSQL support. Use explicit SQL for the existing quoted column names, PostgreSQL enums and conditional progress updates. Organize Java code by feature under `papers` and `progress`, with shared security configuration. The Next.js project is in `frontend/`. Paths such as `lib/auth.ts` in this plan are relative to it.

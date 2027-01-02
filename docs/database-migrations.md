@@ -2,7 +2,7 @@
 
 [Flyway](https://documentation.red-gate.com/flyway) makes every schema and catalogue change. The SQL files are in `backend/src/main/resources/db/migration`. Migrations run only when someone runs a command: neither application changes the schema when it starts.
 
-`frontend/prisma/migrations` is a frozen archive of how the database was built before Flyway. Do not add to it, and do not run `prisma migrate` or `prisma db push`.
+Prisma built the database before Flyway. Its migrations are kept unchanged in `backend/src/test/resources/prisma-migrations`, where the tests compare them with V1. (V1 still names their old folder, because an applied file must not be edited.)
 
 ## Commands
 
@@ -29,10 +29,23 @@ Every command prints the database it connects to. Check that line before trustin
 ## Add a migration
 
 1. Create the next file, such as `V2__add_attempt.sql`. Never edit a file that has been applied.
-2. If the Next.js app uses the new tables, update `frontend/prisma/schema.prisma` to match and run `npx prisma generate`.
-3. Run `./mvnw verify` in `backend/` and the end-to-end tests in `frontend/`.
-4. Keep the change compatible with the version that is live, because the migration and the deployment do not happen at the same moment.
-5. Migrate production before deploying code that needs the change. For tables used by Better Auth this is critical: if one is missing, it refuses every request, including sign-in.
+2. Run `./mvnw verify` in `backend/` and the end-to-end tests in `frontend/`.
+3. Keep the change compatible with the version that is live, because the migration and the deployment do not happen at the same moment.
+4. Back up production, then migrate it before deploying code that needs the change. For tables used by Better Auth this is critical: if one is missing, it refuses every request, including sign-in.
+
+New papers need only an `INSERT INTO "paper"` migration. The site shows them within five minutes.
+
+## Back up and restore
+
+In production, create a Neon branch before each migration. A branch is a copy that later changes do not touch. To go back, point both applications at the branch (`DATABASE_URL` and `SPRING_DATASOURCE_URL`). Anything saved after the backup is not in it, so prefer a new migration that corrects the problem.
+
+For a local database, use the PostgreSQL 17 tools. A dump holds personal data and password hashes: keep it out of the repository.
+
+```bash
+pg_dump --format=custom --file=backup.dump cs_revision
+createdb cs_revision_restored
+pg_restore --no-owner --exit-on-error --dbname=cs_revision_restored backup.dump
+```
 
 ## Databases that Prisma built
 
