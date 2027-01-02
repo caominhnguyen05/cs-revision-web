@@ -1,6 +1,6 @@
 # Attempt history: evidence
 
-Collected on 2 January 2027 on a Windows 11 laptop with PostgreSQL 17, for the [attempts release](../plans/2027-01-02-attempts.md). Nothing here ran against production.
+Collected on 2 January 2027 on a Windows 11 laptop with PostgreSQL 17, for the [attempts release](../plans/2027-01-02-attempts.md). Everything except the [production release](#production-release) ran locally.
 
 ## Test results
 
@@ -65,6 +65,19 @@ A database with the version that is live today (commit `8b82901`, migrations 1 a
 The one failure is expected: the catalogue no longer has the two papers that [do not exist](paper-max-marks.md#papers-that-do-not-exist). The APIs used a role with only the permissions in `api-role.sql`.
 
 **Going back:** the live API does not know attempts, so a paper that is completed only through an attempt disappears from its completed list. Nothing is lost, and it returns with the new API. Therefore go back with the site first, and keep the new API.
+
+## Production release
+
+Released on 2 January 2027, in this order:
+
+1. Made a copy of the production database as a Neon branch, and checked that no student had saved the two papers that V3 removes.
+2. Ran V3 and V4 with Flyway. They took 4.4 seconds. The catalogue went from 210 to 208 papers, all with a maximum mark.
+3. Ran `api-role.sql`, then checked that the API's role can change attempts and cannot read accounts.
+4. Checked that the live site, still without attempts, showed its pages.
+5. Merged the API (#28). Once Render had deployed it, all 208 papers had a maximum mark, and private requests without a valid token got a 401.
+6. Merged the site (#30), then recorded and edited attempts on the live site with a real account.
+
+Requests were not counted during the production migration. The figure above is from the rehearsal.
 
 ## Query plans
 
