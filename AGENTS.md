@@ -15,7 +15,7 @@ Run these in `frontend/`.
 ## Layout
 
 - `frontend/` the Next.js app. Paths in this guide are relative to it unless they start with `docs/`
-- `backend/` the Spring Boot API (Java 21, Maven, JDBC without an ORM), organized by feature. It owns papers, progress and attempts
+- `backend/` the Spring Boot API (Java 21, Maven, JDBC without an ORM), organized by feature. It owns papers, progress, attempts, roles and classrooms
 - `docs/` architecture, decisions, specs and plans
 
 Inside `frontend/`:
@@ -57,6 +57,7 @@ The target is a feature-based `src/` layout ([ADR 0001](docs/adr/0001-feature-ba
 - Never answer a failed API call with an empty list or a second attempt at a change. Let it throw
 - In the API, take the user ID only from the verified token, never from the request
 - In the API, a change to progress or attempts calls `PaperProgress.lock` first, in the same transaction
+- In the API, a change to an existing classroom calls `ClassroomAccess.lock` first, in the same transaction
 - Ask before adding a dependency
 
 ## Git

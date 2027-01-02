@@ -28,10 +28,10 @@ Every command prints the database it connects to. Check that line before trustin
 
 ## Add a migration
 
-1. Create the next file, such as `V5__add_goal.sql`. Never edit a file that has been applied.
+1. Create the next file, such as `V7__add_goal.sql`. Never edit a file that has been applied.
 2. Run `./mvnw verify` in `backend/` and the end-to-end tests in `frontend/`.
 3. Keep the change compatible with the version that is live, because the migration and the deployment do not happen at the same moment.
-4. Back up production, then migrate it before deploying code that needs the change. For tables used by Better Auth this is critical: if one is missing, it refuses every request, including sign-in.
+4. Back up production, then migrate it before deploying code that needs the change. For tables used by Better Auth this is critical: if one is missing, it refuses every request, including sign-in. If [api-role.sql](../backend/database/api-role.sql) changed, run it after the migration and before deploying.
 
 New papers need only an `INSERT INTO "paper"` migration. The site shows them within five minutes. Take `max_mark` from the cover of the question paper or the grade threshold document, never from a similar paper, and add it to the [evidence](evidence/paper-max-marks.md), which `MigrationTest` compares with the catalogue.
 

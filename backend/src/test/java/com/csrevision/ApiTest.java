@@ -11,7 +11,11 @@ import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.SQLException;
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
 import org.flywaydb.core.Flyway;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
@@ -81,11 +85,42 @@ abstract class ApiTest {
 		}
 	}
 
+	/** An account that has not chosen a role yet. */
 	protected static String createUser() throws SQLException {
+		return createUser("Student");
+	}
+
+	protected static String createUser(String name) throws SQLException {
 		String id = UUID.randomUUID().toString();
-		TestDatabase.execute(URL, "INSERT INTO \"user\" (\"id\", \"name\", \"email\") VALUES ('%s', 'Student', '%s@example.test')"
-				.formatted(id, id));
+		TestDatabase.execute(URL, "INSERT INTO \"user\" (\"id\", \"name\", \"email\") VALUES ('%s', '%s', '%s@example.test')"
+				.formatted(id, name.replace("'", "''"), id));
 		return id;
+	}
+
+	protected static String createTeacher() throws SQLException {
+		return createWithRole("Teacher", "TEACHER");
+	}
+
+	protected static String createStudent() throws SQLException {
+		return createWithRole("Student", "STUDENT");
+	}
+
+	private static String createWithRole(String name, String role) throws SQLException {
+		String id = createUser(name);
+		TestDatabase.execute(URL, "INSERT INTO \"user_role\" (\"user_id\", \"role\") VALUES ('%s', '%s')".formatted(id, role));
+		return id;
+	}
+
+	/** Runs both on their own connections, started together. Returns both results. */
+	protected static List<Integer> atOnce(Callable<Integer> first, Callable<Integer> second) throws Exception {
+		var start = new CyclicBarrier(2);
+		try (var executor = Executors.newFixedThreadPool(2)) {
+			var tasks = List.of(first, second).stream().map(task -> executor.submit(() -> {
+				start.await();
+				return task.call();
+			})).toList();
+			return List.of(tasks.get(0).get(), tasks.get(1).get());
+		}
 	}
 
 	private static void drop(String database) {

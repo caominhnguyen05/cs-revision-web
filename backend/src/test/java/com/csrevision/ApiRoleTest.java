@@ -15,7 +15,10 @@ class ApiRoleTest extends ApiTest {
 
 	@ParameterizedTest
 	@ValueSource(strings = {
-			"SELECT 1 FROM \"user\"",
+			"SELECT \"email\" FROM \"user\"",
+			"SELECT \"image\" FROM \"user\"",
+			"SELECT * FROM \"user\"",
+			"UPDATE \"user\" SET \"name\" = 'x'",
 			"SELECT 1 FROM \"account\"",
 			"SELECT 1 FROM \"session\"",
 			"SELECT 1 FROM \"verification\"",
@@ -28,6 +31,10 @@ class ApiRoleTest extends ApiTest {
 			"UPDATE \"attempt\" SET \"paper_id\" = '0478_s24_qp_11'",
 			"UPDATE \"attempt\" SET \"created_at\" = now()",
 			"INSERT INTO \"attempt\" VALUES ('u', gen_random_uuid(), '0478_s24_qp_11', 1, '2024-01-01', '2024-01-01')",
+			"UPDATE \"user_role\" SET \"role\" = 'TEACHER'",
+			"DELETE FROM \"user_role\"",
+			"UPDATE \"classroom\" SET \"teacher_id\" = 'other'",
+			"UPDATE \"classroom_student\" SET \"student_id\" = 'other'",
 			"CREATE TABLE extra (id int)" })
 	void theApiRoleCannot(String sql) throws SQLException {
 		try (var connection = DriverManager.getConnection(URL, ROLE, ROLE_PASSWORD);
