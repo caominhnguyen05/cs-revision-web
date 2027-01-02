@@ -14,6 +14,8 @@ test("a new user can sign up and sign out", async ({ page }) => {
   await expect(page.getByRole("heading", { name: user.name })).toBeVisible();
 
   await page.getByRole("button", { name: user.email }).click();
+  // Only actions that work: there is no account settings page yet.
+  await expect(page.getByRole("menuitem")).toHaveText(["Sign Out"]);
   await page.getByRole("menuitem", { name: "Sign Out" }).click();
   await expect(page).toHaveURL("/auth");
   await expect(page.getByRole("link", { name: "Sign In" })).toBeVisible();
@@ -29,6 +31,8 @@ test("an existing user can sign in", async ({ page, baseURL }) => {
   await page.goto("/auth");
   await page.getByLabel("Email").fill(user.email);
   await page.getByLabel("Password").fill(PASSWORD);
+  // Resetting a password is not possible yet, so nothing offers it.
+  await expect(page.locator("form").getByRole("button")).toHaveText(["Sign In"]);
   await page.locator("form").getByRole("button", { name: "Sign In" }).click();
 
   await expect(page.getByRole("link", { name: "My Profile" })).toBeVisible();

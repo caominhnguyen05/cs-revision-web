@@ -149,19 +149,7 @@ export default function AuthenticationForm() {
             </div>
 
             <div className="grid gap-2">
-              <div className="flex items-center">
-                <Label htmlFor="password">Password</Label>
-                {isSignIn && (
-                  <Button
-                    variant="link"
-                    size="sm"
-                    className="ml-auto px-0 font-normal"
-                    type="button"
-                  >
-                    Forgot your password?
-                  </Button>
-                )}
-              </div>
+              <Label htmlFor="password">Password</Label>
               <Input
                 id="password"
                 type="password"
