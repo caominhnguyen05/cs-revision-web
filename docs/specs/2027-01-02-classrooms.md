@@ -23,9 +23,12 @@ The A-Level Maths paper list is a separate project with its own design. Classroo
 
 ## Roles
 
-- Every account starts as a student. **Become a teacher** in the profile switches it, after a confirmation. Anyone may do it.
-- An account has one role. A teacher cannot join a classroom. † Teachers keep their own past paper lists and attempts.
-- † A student must leave their classrooms before becoming a teacher. A teacher without classrooms can switch back, in case the button was pressed by mistake.
+- Everyone chooses **Teacher** or **Student** when signing up. The choice is permanent: there is no button to switch, and an account has one role.
+- A teacher sees everything on the site today, and can also create classrooms and lessons, set homework and grade it. A teacher cannot join a classroom.
+- A student sees everything on the site today, and the classrooms they have joined.
+- † The choice is its own step right after signing up, because Google and GitHub sign-ups never show the sign-up form. It asks for confirmation, since it cannot be undone. Nobody has a role until they answer.
+- † Accounts that exist today have no role. They are asked once, when they next sign in or open their profile, Classrooms or Calendar. Past papers and public pages never ask.
+- † If someone chose the wrong role, the site's owner can correct it in the database, or they can sign up with another email address.
 
 ## Classrooms
 
@@ -34,8 +37,8 @@ The A-Level Maths paper list is a separate project with its own design. Classroo
 - Students join at once, with a link or a 6-digit code. The teacher can replace both together, which stops the old ones, and can remove a student.
 - A student who joins late sees everything posted before.
 - Students see the teacher's and classmates' names, never emails, submissions, grades or feedback. † The teacher also sees names only.
-- † A student can leave. Leaving and being removed do the same thing: access ends, submissions and grades are kept but hidden, and they return if the student joins again.
-- † A subject cannot be removed while a lesson uses it. A classroom can be deleted only while it has no students and no lessons.
+- A student can leave. Leaving and being removed do the same thing: access ends, submissions and grades are kept but hidden, and they return if the student joins again. Only the membership row is deleted.
+- A classroom can be deleted only while it has no students and no lessons, so finished classes stay in the list. † A subject cannot be removed while a lesson uses it.
 - † Limits: 50 classrooms per teacher and 50 students per classroom.
 
 ### Joining safely
@@ -44,7 +47,7 @@ A 6-digit code has only a million values, so guessing must be slow:
 
 - † After 10 wrong codes in an hour, an account has to wait. Accounts are free to create, so there is also a limit of 200 wrong codes an hour for the whole site. Above it, joining by code pauses, and links still work.
 - † The link holds a long random value instead of the code, so it cannot be guessed.
-- † The link opens a page with the classroom's name, the teacher's name and a **Join** button. Opening it never joins by itself. Someone signed out signs in first, then returns to this page.
+- † The link opens a page with the classroom's name, the teacher's name and a **Join** button. Opening it never joins by itself. Someone signed out signs in or signs up first, chooses a role if they have none, then returns to this page.
 
 ## Lessons
 
@@ -93,7 +96,7 @@ A 6-digit code has only a million values, so guessing must be slow:
 
 - A bell in the navigation bar shows the number of unread notifications. It opens the † latest 30. Choosing one marks it as read and opens what it is about. † There is also **Mark all as read**.
 - The number updates when a page opens and every 45 seconds. Checks stop while the tab is hidden and run at once when it is shown again.
-- † If a student resubmits before the teacher has read the last notification about that homework, the new one replaces it. The same goes for a corrected grade or a deadline that moves twice. Otherwise a busy evening fills the list with repeats.
+- † Every event adds its own notification, including each resubmission, moved deadline and corrected grade. Grouping repeats can be added later without changing stored data.
 - † A student who leaves or is removed loses that classroom's notifications.
 
 ## Screens
@@ -102,6 +105,7 @@ A 6-digit code has only a million values, so guessing must be slow:
 
 | Page | Teacher | Student |
 |---|---|---|
+| `/welcome` | † Choose a role, once | The same |
 | `/classrooms` | Their classrooms, **New classroom** | Their classrooms, a field for the code |
 | `/classrooms/[id]` | Lessons with homework, announcements, students, invitation | The same, with their own homework status and no controls |
 | `/classrooms/[id]/lessons/[lessonId]` | Lesson details, edit, move, cancel, add homework | Lesson details and homework |
@@ -147,7 +151,7 @@ Names are in snake case, as in `attempt`. IDs of things people create are UUIDs 
 
 ```mermaid
 erDiagram
-  user ||--o| teacher : "may be"
+  user ||--o| user_role : chooses
   user ||--o{ classroom : teaches
   classroom ||--|{ classroom_subject : covers
   classroom ||--o{ classroom_student : has
@@ -164,7 +168,7 @@ erDiagram
 
 | Table | Columns that matter |
 |---|---|
-| `teacher` | `user_id` (key). A row means the account is a teacher |
+| `user_role` | `user_id` (key), `role` (`TEACHER` or `STUDENT`). No row means not chosen yet. The API may add a row but not change one |
 | `classroom` | `teacher_id`, `name`, `join_code` (six digits as text, unique), `join_token` (128 random bits, unique) |
 | `classroom_subject` | `classroom_id`, `subject` (key). `lesson` refers to both, so a subject in use cannot be removed |
 | `classroom_student` | `classroom_id`, `student_id` (key), `joined_at` |
@@ -185,7 +189,7 @@ erDiagram
 
 | Endpoint | Who |
 |---|---|
-| `GET /api/v1/me/role`, `PUT` and `DELETE /api/v1/me/teacher` | Anyone signed in |
+| `GET` and `PUT /api/v1/me/role`. Sending the same role again is fine, another one gets 409 | Anyone signed in |
 | `GET /api/v1/classrooms`, `GET /{id}` | Members |
 | `PUT /api/v1/classrooms/{id}`, `PATCH`, `DELETE`, `POST /{id}/invitation` | Teacher |
 | `GET /api/v1/invitations/{token}`, `POST /api/v1/me/classrooms` with a code or token | Student |
@@ -210,7 +214,7 @@ erDiagram
 | A student submits while the teacher moves the deadline or deletes the homework | Submitting takes a shared lock on the homework row, the teacher an exclusive one. The time is read after the lock |
 | A student resubmits while the teacher grades | Both lock the submission row. The grade names a version, and a submission is refused once graded |
 | The first submission is sent twice | The key allows one row. Identical content changes nothing |
-| An account becomes a teacher while joining a classroom | Both take an advisory lock for that user first |
+| Two tabs choose different roles | The key allows one row. The second gets 409 and shows the saved role |
 | Two students take the last place, or one joins while being removed | Joining and removing lock the classroom row |
 | Something is posted while a student is removed | Posting locks the classroom row before choosing who is told |
 
