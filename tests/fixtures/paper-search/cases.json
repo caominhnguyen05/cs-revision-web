@@ -249,6 +249,102 @@
       }
     },
     {
+      "name": "Names with punctuation",
+      "dataset": "v1Sample",
+      "query": "q=A-Level,+Oct%2FNov+(2024)",
+      "status": 200,
+      "expected": {
+        "page": 1,
+        "pageSize": 20,
+        "total": 2,
+        "ids": ["9618_w24_qp_12", "9618_w24_qp_21"]
+      }
+    },
+    {
+      "name": "Qualification name and series code",
+      "dataset": "v1Sample",
+      "query": "q=IGCSE+w24",
+      "status": 200,
+      "expected": {
+        "page": 1,
+        "pageSize": 20,
+        "total": 2,
+        "ids": ["0478_w24_qp_11", "0478_w24_qp_21"]
+      }
+    },
+    {
+      "name": "Component that the qualification does not have",
+      "dataset": "v1Sample",
+      "query": "q=0478+paper+4",
+      "status": 200,
+      "expected": {
+        "page": 1,
+        "pageSize": 20,
+        "total": 0,
+        "ids": []
+      }
+    },
+    {
+      "name": "Series in the far future",
+      "dataset": "v1Sample",
+      "query": "q=9618+s99+12",
+      "status": 200,
+      "expected": {
+        "page": 1,
+        "pageSize": 20,
+        "total": 0,
+        "ids": []
+      }
+    },
+    {
+      "name": "Unknown series letter",
+      "dataset": "v1Sample",
+      "query": "q=9618+x24+12",
+      "status": 200,
+      "expected": {
+        "page": 1,
+        "pageSize": 20,
+        "total": 0,
+        "ids": []
+      }
+    },
+    {
+      "name": "Percent sign is not a wildcard",
+      "dataset": "v1Sample",
+      "query": "q=9618+%25",
+      "status": 200,
+      "expected": {
+        "page": 1,
+        "pageSize": 20,
+        "total": 0,
+        "ids": []
+      }
+    },
+    {
+      "name": "Underscore is not a wildcard",
+      "dataset": "v1Sample",
+      "query": "q=9618+_",
+      "status": 200,
+      "expected": {
+        "page": 1,
+        "pageSize": 20,
+        "total": 0,
+        "ids": []
+      }
+    },
+    {
+      "name": "Punctuation alone is not an empty search",
+      "dataset": "v1Sample",
+      "query": "q=---",
+      "status": 200,
+      "expected": {
+        "page": 1,
+        "pageSize": 20,
+        "total": 0,
+        "ids": []
+      }
+    },
+    {
       "name": "Query length at limit",
       "dataset": "v1Sample",
       "query": "q=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",

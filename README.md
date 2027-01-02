@@ -7,6 +7,7 @@ A revision site for Cambridge Computer Science students (A-Level 9618 and IGCSE 
 ## Features
 
 - Past papers and mark schemes by exam series and paper number
+- Search by paper code or description, such as `9618/12/M/J/24` or `May June 2024 paper 1`, with links that can be shared
 - Grade threshold viewer
 - Sign in with email and password, Google or GitHub
 - Track papers as to-do or completed
@@ -90,10 +91,10 @@ The default connection is `postgresql://postgres:postgres@127.0.0.1:5432/cs_revi
 - [Architecture decision records](docs/adr/)
 - [Feature specs](docs/specs/)
 - [Implementation plans](docs/plans/)
-- [Roadmap for attempts, ranked search and adding papers](docs/plans/2027-01-02-roadmap.md)
+- [Roadmap: attempts, ranked search and adding papers](docs/plans/2027-01-02-roadmap.md)
 - [Contributing](CONTRIBUTING.md)
 - [Guide for AI agents](AGENTS.md)
 
 ## Status
 
-Papers and progress have moved to the Spring Boot API ([plan](docs/plans/2026-12-31-spring-boot-migration.md)). Students can record scores and follow their progress ([plan](docs/plans/2027-01-02-attempts.md)). Next: ranked search.
+Papers and progress have moved to the Spring Boot API ([plan](docs/plans/2026-12-31-spring-boot-migration.md)). Students can record scores and follow their progress ([plan](docs/plans/2027-01-02-attempts.md)). Anyone can search the papers ([plan](docs/plans/2027-01-02-search.md)). A tool for [adding papers from a CSV file](docs/specs/2027-01-02-publishing.md) is planned for later.

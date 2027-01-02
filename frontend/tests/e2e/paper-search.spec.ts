@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, test } from "./fixtures";
+import { expect, signUp, test } from "./fixtures";
 
 test("searches the public catalogue and links to both documents", async ({ page }) => {
   await page.goto("/past-papers");
@@ -12,6 +12,50 @@ test("searches the public catalogue and links to both documents", async ({ page 
     .toHaveAttribute("href", /\/0478_s24_qp_11\.pdf$/);
   await expect(page.getByRole("link", { name: "Mark scheme 0478_s24_qp_11" }))
     .toHaveAttribute("href", /\/0478_s24_ms_11\.pdf$/);
+});
+
+for (const [text, firstPaper] of [
+  ["9618/12", "9618_s25_qp_12"],
+  ["9618 s24 12", "9618_s24_qp_12"],
+  ["May June 2024 paper 1", "0478_s24_qp_11"],
+  ["9618/12/M/J/24", "9618_s24_qp_12"],
+]) {
+  test(`searching for ${text} shows ${firstPaper} first`, async ({ page }) => {
+    await page.goto("/past-papers/search");
+    await page.getByLabel("Paper code or search text").fill(text);
+    await page.getByRole("button", { name: "Search", exact: true }).click();
+    await expect(page.getByRole("link", { name: /^Question paper/ }).first())
+      .toHaveAccessibleName(`Question paper ${firstPaper}`);
+    await expect(page.getByLabel("Paper code or search text")).toHaveValue(text);
+  });
+}
+
+test("a signed-in student's search opens the same for someone signed out", async ({
+  page, browser, baseURL,
+}) => {
+  await signUp(page, baseURL!);
+  await page.goto("/past-papers/search");
+  await page.getByLabel("Paper code or search text").fill("paper 1");
+  await page.getByLabel("Qualification").selectOption("a-level");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await page.getByRole("link", { name: "Next page" }).click();
+  await expect(page.getByText(/^Page 2 of /)).toBeVisible();
+
+  const visitor = await browser.newContext();
+  const shared = await visitor.newPage();
+  await shared.goto(page.url());
+  await expect(shared.getByRole("link", { name: "Sign In" })).toBeVisible();
+  await expect(shared.getByText(/^Page 2 of /)).toBeVisible();
+  await expect(shared.getByLabel("Paper code or search text")).toHaveValue("paper 1");
+  await expect(shared.getByLabel("Qualification")).toHaveValue("a-level");
+  const papers = await page.getByRole("link", { name: /^Question paper/ }).all();
+  const names = await Promise.all(papers.map((link) => link.getAttribute("aria-label")));
+  expect(names.length).toBeGreaterThan(0);
+  await expect(shared.getByRole("link", { name: /^Question paper/ })).toHaveCount(names.length);
+  for (const name of names) {
+    await expect(shared.getByRole("link", { name: name! })).toBeVisible();
+  }
+  await visitor.close();
 });
 
 test("keeps pagination and filters shareable and distinguishes invalid and missing pages", async ({ page }) => {
