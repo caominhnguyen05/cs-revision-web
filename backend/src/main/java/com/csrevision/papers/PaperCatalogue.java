@@ -1,5 +1,7 @@
 package com.csrevision.papers;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -26,16 +28,20 @@ public class PaperCatalogue {
 		};
 
 		return jdbc.sql("""
-				SELECT "id", "year", "season", "component", "variant"
+				SELECT "id", "program", "year", "season", "component", "variant"
 				FROM "paper"
 				WHERE "program" = CAST(:program AS "ExamProgram")
 				ORDER BY "year" DESC, "season" DESC, "component", "variant"
 				""")
 				.param("program", databaseProgram)
-				.query((row, index) -> new Paper(
-						row.getString("id"), program, row.getInt("year"), row.getString("season"),
-						row.getInt("component"), row.getInt("variant")))
+				.query((row, index) -> mapPaper(row))
 				.list();
+	}
+
+	static Paper mapPaper(ResultSet row) throws SQLException {
+		String program = row.getString("program").equals("A_LEVEL") ? "a-level" : "igcse";
+		return new Paper(row.getString("id"), program, row.getInt("year"), row.getString("season"),
+				row.getInt("component"), row.getInt("variant"));
 	}
 
 	public record Paper(String id, String program, int year, String season, int component, int variant) {
