@@ -254,6 +254,47 @@ test("the trend needs two attempts and never mixes components", async ({
   await expect(page.getByRole("row")).toHaveText([/Date/, /Paper 21/]);
 });
 
+test("attempts can be managed with the keyboard, and the focus is never lost", async ({
+  page,
+  baseURL,
+}) => {
+  await signUp(page, baseURL!);
+  await page.goto(history());
+  const press = async (...keys: string[]) => {
+    for (const key of keys) await page.keyboard.press(key);
+  };
+
+  await marks(page).focus();
+  await page.keyboard.type("40");
+  await press("Enter");
+  await expect(items(page)).toHaveText([/40 out of 75/]);
+  await expect(marks(page)).toBeFocused();
+
+  const edit = page.getByRole("button", { name: /^Edit attempt of/ });
+  const remove = page.getByRole("button", { name: /^Delete attempt of/ });
+  await edit.focus();
+  await press("Enter");
+  await expect(items(page).getByLabel("Marks out of 75")).toBeFocused();
+  await press("ControlOrMeta+a");
+  await page.keyboard.type("41");
+  await press("Enter");
+  await expect(items(page)).toHaveText([/41 out of 75/]);
+  await expect(edit).toBeFocused();
+
+  // Cancel has the focus first, so that Enter twice deletes nothing.
+  await press("Tab", "Enter");
+  const cancel = page.getByRole("button", { name: "Cancel" });
+  await expect(cancel).toBeFocused();
+  await press("Enter");
+  await expect(remove).toBeFocused();
+
+  await press("Enter");
+  await expect(cancel).toBeFocused();
+  await press("Shift+Tab", "Enter");
+  await expect(items(page)).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "History" })).toBeFocused();
+});
+
 test("attempts are private", async ({ browser, page, baseURL }) => {
   await page.goto(history());
   await expect(page).toHaveURL("/auth");
