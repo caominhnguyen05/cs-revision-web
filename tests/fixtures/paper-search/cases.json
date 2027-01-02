@@ -81,6 +81,42 @@
       }
     },
     {
+      "name": "Code printed on the paper",
+      "dataset": "v1Sample",
+      "query": "q=9618%2F12%2FM%2FJ%2F24",
+      "status": 200,
+      "expected": {
+        "page": 1,
+        "pageSize": 20,
+        "total": 1,
+        "ids": ["9618_s24_qp_12"]
+      }
+    },
+    {
+      "name": "Component and variant in words",
+      "dataset": "v1Sample",
+      "query": "q=paper+1+variant+2",
+      "status": 200,
+      "expected": {
+        "page": 1,
+        "pageSize": 20,
+        "total": 5,
+        "ids": ["9618_s25_qp_12", "9618_w24_qp_12", "0478_s24_qp_12", "9618_s24_qp_12", "9618_w23_qp_12"]
+      }
+    },
+    {
+      "name": "Two-digit year after a season",
+      "dataset": "v1Sample",
+      "query": "q=May+June+23",
+      "status": 200,
+      "expected": {
+        "page": 1,
+        "pageSize": 20,
+        "total": 1,
+        "ids": ["0478_s23_qp_11"]
+      }
+    },
+    {
       "name": "Exact ID respects filters",
       "dataset": "v1Sample",
       "query": "q=0478_s24_qp_11&program=a-level",
@@ -344,6 +380,16 @@
       "expected": {
         "field": "q",
         "reason": "too_long"
+      }
+    },
+    {
+      "name": "Character that PostgreSQL cannot store",
+      "dataset": "v1Sample",
+      "query": "q=a%00b",
+      "status": 400,
+      "expected": {
+        "field": "q",
+        "reason": "invalid"
       }
     },
     {

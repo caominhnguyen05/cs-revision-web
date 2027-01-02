@@ -39,6 +39,45 @@ class PaperSearchApiTest extends ApiTest {
 				"0478_s24_qp_11", "0478_s24_qp_12", "0478_s24_qp_13");
 	}
 
+	/** Searches that read a number wrongly unless the words around it count. */
+	@ParameterizedTest
+	@CsvSource({
+		"q=paper+1+variant+2+2024&program=a-level, 9618_w24_qp_12 9618_s24_qp_12",
+		"q=Component+1+%C2%B7+Variant+2&year=2024&season=mj, 0478_s24_qp_12 9618_s24_qp_12",
+		"q=component+12+9618+s24, 9618_s24_qp_12",
+		"q=9618+s24+variant+2&component=1, 9618_s24_qp_12",
+		"q=9618+s24+variant+4, ''",
+		"q=9618%2F12%2FM%2FJ%2F24, 9618_s24_qp_12",
+		"q=9618%2F12%2FM%2FJ%2F23, 9618_s23_qp_12",
+		"q=9618%2F12%2FO%2FN%2F24, 9618_w24_qp_12",
+		"q=9618%2F12%2FM%2FJ%2F2024, 9618_s24_qp_12",
+		"q=9618%2F12%2FM%2FJ%2F24&year=2024, 9618_s24_qp_12",
+		"q=9618%2F12%2FM%2FJ%2F24&year=2023, ''",
+		"q=May%2FJune+23+paper+1&program=igcse, 0478_s23_qp_11 0478_s23_qp_12 0478_s23_qp_13",
+		"q=June+23+paper+11&program=igcse, 0478_s23_qp_11",
+		"q=9618+May+June+12+2024, 9618_s24_qp_12",
+		"q=9618+May+June+12&year=2024, 9618_s24_qp_12",
+		"q=9618+s24+May+June+12, 9618_s24_qp_12"
+	})
+	void readsNumbersByTheWordsAroundThem(String query, String expectedIds) throws Exception {
+		var expected = expectedIds.isEmpty() ? List.<String>of() : List.of(expectedIds.split(" "));
+		assertThat(ids(page(query))).containsExactlyElementsOf(expected);
+	}
+
+	@Test
+	void describesAPaperLikeTheListing() throws Exception {
+		var listing = json.readTree(send("GET", "/api/v1/papers?program=a-level", null).body());
+		var found = page("q=9618_s24_qp_12").get("items").get(0);
+		assertThat(found.get("maxMark").asInt()).isPositive();
+		assertThat(listing).contains(found);
+	}
+
+	@Test
+	void rejectsTextThatPostgresCannotStore() throws Exception {
+		assertError("q=a%00b", "q", "invalid");
+		assertError("q=%00", "q", "invalid");
+	}
+
 	@Test
 	void pagesInOrderAndReturnsTotalEvenPastTheEnd() throws Exception {
 		var first = page("component=1");

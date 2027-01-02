@@ -13,9 +13,13 @@ record PaperSearchQuery(String program, Integer year, String season, Integer com
 	static final int PAGE_SIZE = 20;
 	private static final Pattern PAPER_ID = Pattern.compile("(0478|9618)_([sw][0-9]{2})_qp_([1-4][1-3])");
 	private static final Pattern SERIES = Pattern.compile("[sw][0-9]{2}");
+	private static final Pattern FULL_YEAR = Pattern.compile("20[0-9]{2}");
 	private static final Pattern PAPER_NUMBER = Pattern.compile("[1-4][1-3]");
-	private static final Pattern SEPARATORS = Pattern.compile("[\\s/,.:;()\\-]+|(?<=[\\p{L}0-9])_(?=[\\p{L}0-9])",
+	private static final Pattern SEPARATORS = Pattern.compile("[\\s/,.:;()·\\-]+|(?<=[\\p{L}0-9])_(?=[\\p{L}0-9])",
 			Pattern.UNICODE_CHARACTER_CLASS);
+	/** Words that end a season. Cambridge prints May/June 2024 as M/J/24. */
+	private static final Set<String> SEASON_ENDS = Set.of(
+			"may", "june", "j", "oct", "october", "nov", "november", "n");
 	private static final Pattern FULL_IDENTITIES = Pattern.compile(
 			"(?<![\\p{L}0-9_])" + PAPER_ID + "(?![\\p{L}0-9_])");
 
@@ -23,6 +27,9 @@ record PaperSearchQuery(String program, Integer year, String season, Integer com
 		String q = single(params, "q");
 		if (q != null && q.codePointCount(0, q.length()) > 100) {
 			throw new InvalidParameter("q", "too_long");
+		}
+		if (q != null && q.indexOf('\0') >= 0) {
+			throw new InvalidParameter("q", "invalid"); // PostgreSQL text cannot hold it
 		}
 		var terms = new Terms();
 		String program = single(params, "program");
@@ -119,11 +126,17 @@ record PaperSearchQuery(String program, Integer year, String season, Integer com
 				String next = index + 1 < words.length ? words[index + 1] : "";
 				switch (word + " " + next) {
 					case "a level" -> program = merge(program, "A_LEVEL");
-					case "may june" -> season = merge(season, "MAY_JUNE");
-					case "oct nov", "october november" -> season = merge(season, "OCT_NOV");
+					case "may june", "m j" -> season = merge(season, "MAY_JUNE");
+					case "oct nov", "october november", "o n" -> season = merge(season, "OCT_NOV");
 					default -> {
-						if (word.equals("paper") && (next.matches("[1-4]") || PAPER_NUMBER.matcher(next).matches())) {
+						if (index > 0 && SEASON_ENDS.contains(words[index - 1]) && isShortYear(word, words)) {
+							year = merge(year, 2000 + Integer.parseInt(word));
+						} else if (Set.of("paper", "component").contains(word)
+								&& (next.matches("[1-4]") || PAPER_NUMBER.matcher(next).matches())) {
 							paperTerm(next);
+							index++;
+						} else if (word.equals("variant") && next.matches("[0-9]")) {
+							variant = merge(variant, Integer.parseInt(next));
 							index++;
 						} else {
 							parseWord(word);
@@ -139,6 +152,27 @@ record PaperSearchQuery(String program, Integer year, String season, Integer com
 			}
 		}
 
+		/**
+		 * Whether two digits after a season are its year. In "May June 12 2024" they are
+		 * a paper number, because the search names another year.
+		 */
+		private boolean isShortYear(String word, String[] words) {
+			if (!word.matches("[0-9]{2}")) {
+				return false;
+			}
+			int shortYear = 2000 + Integer.parseInt(word);
+			if (year != null) {
+				return year == shortYear;
+			}
+			for (String other : words) {
+				if (FULL_YEAR.matcher(other).matches() && Integer.parseInt(other) != shortYear
+						|| SERIES.matcher(other).matches() && !other.endsWith(word)) {
+					return false;
+				}
+			}
+			return true;
+		}
+
 		private void parseWord(String word) {
 			switch (word) {
 				case "" -> { }
@@ -147,7 +181,7 @@ record PaperSearchQuery(String program, Integer year, String season, Integer com
 				default -> {
 					if (SERIES.matcher(word).matches()) {
 						series(word);
-					} else if (word.matches("20[0-9]{2}")) {
+					} else if (FULL_YEAR.matcher(word).matches()) {
 						year = merge(year, Integer.parseInt(word));
 					} else if (word.matches("[1-4]") || PAPER_NUMBER.matcher(word).matches()) {
 						paperTerm(word);

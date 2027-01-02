@@ -44,7 +44,8 @@ paths:
           description: |
             Paper code or metadata text. Omitted, empty and whitespace-only values
             have the same meaning. Apply the length limit to the decoded value in
-            Unicode code points before trimming or normalizing.
+            Unicode code points before trimming or normalizing. A NUL character is
+            invalid.
           allowEmptyValue: true
           schema:
             type: string
@@ -54,6 +55,8 @@ paths:
               value: '9618/12'
             syllabusSeriesAndNumber:
               value: '9618 s24 12'
+            printedCode:
+              value: '9618/12/M/J/24'
             canonicalId:
               value: '0478_s24_qp_11'
             seriesAndComponent:
