@@ -6,7 +6,7 @@ services:
     runtime: docker
     rootDir: backend # changes outside this folder do not deploy the API
     region: frankfurt # near Vercel (fra1) and Neon; cannot be changed later
-    plan: free # change to 0.5c-512mb before the live site depends on the API
+    plan: free # sleeps when idle; 0.5c-512mb does not (docs/adr/0003)
     branch: main
     autoDeployTrigger: checksPass
     # Does not use the database, so a database outage does not cause restarts.

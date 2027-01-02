@@ -1,56 +1,27 @@
-import { prisma } from "./prisma";
+import "server-only";
+
+import { callApiAsUser } from "./api";
+
+// The papers of the signed-in user. backend/openapi/progress.yml describes the
+// API. Every function throws if nobody is signed in.
 
 export type PaperLists = { todo: string[]; completed: string[] };
 
-export const getPaperLists = async (userId: string): Promise<PaperLists> => {
-  const rows = await prisma.userPaper.findMany({
-    where: { userId },
-    select: { paperId: true, status: true },
-    // Unknown completion dates come first. To-do rows never have one.
-    orderBy: [
-      { completedAt: { sort: "asc", nulls: "first" } },
-      { createdAt: "asc" },
-    ],
-  });
-  const idsWith = (status: "TODO" | "COMPLETED") =>
-    rows.filter((row) => row.status === status).map((row) => row.paperId);
+const PROGRESS = "/api/v1/me/progress";
 
-  return { todo: idsWith("TODO"), completed: idsWith("COMPLETED") };
-};
+export const getPaperLists = async (): Promise<PaperLists> =>
+  (await callApiAsUser(PROGRESS)).json();
 
 /** Does nothing if the paper is already to-do or completed. */
-export const addTodo = async (userId: string, paperId: string) => {
-  await prisma.userPaper.createMany({
-    data: { userId, paperId, status: "TODO" },
-    skipDuplicates: true,
-  });
-};
+export const addTodo = (paperId: string) =>
+  callApiAsUser(`${PROGRESS}/${paperId}/todo`, "PUT");
 
 /** Completing a paper again keeps the first completion time. */
-export const complete = async (userId: string, paperId: string) => {
-  const completed = { status: "COMPLETED", completedAt: new Date() } as const;
+export const complete = (paperId: string) =>
+  callApiAsUser(`${PROGRESS}/${paperId}/completed`, "PUT");
 
-  // Insert before updating: whichever row exists, it ends up completed.
-  await prisma.$transaction([
-    prisma.userPaper.createMany({
-      data: { userId, paperId, ...completed },
-      skipDuplicates: true,
-    }),
-    prisma.userPaper.updateMany({
-      where: { userId, paperId, status: "TODO" },
-      data: completed,
-    }),
-  ]);
-};
+export const removeTodo = (paperId: string) =>
+  callApiAsUser(`${PROGRESS}/${paperId}/todo`, "DELETE");
 
-export const removeTodo = async (userId: string, paperId: string) => {
-  await prisma.userPaper.deleteMany({
-    where: { userId, paperId, status: "TODO" },
-  });
-};
-
-export const removeCompleted = async (userId: string, paperId: string) => {
-  await prisma.userPaper.deleteMany({
-    where: { userId, paperId, status: "COMPLETED" },
-  });
-};
+export const removeCompleted = (paperId: string) =>
+  callApiAsUser(`${PROGRESS}/${paperId}/completed`, "DELETE");

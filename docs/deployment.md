@@ -42,7 +42,7 @@ curl -i $API/api/v1/me/progress                    # 401: a token is required
 
 ### 4. Connect the site
 
-1. Change `plan` in `render.yaml` to a paid instance ([ADR 0003](adr/0003-render-for-the-backend.md)). A free one stops after 15 minutes without traffic and takes a minute or more to start, but the site waits only 10 seconds.
+1. Open the readiness address above and wait until it answers. The free plan sleeps when idle ([ADR 0003](adr/0003-render-for-the-backend.md)); to change it, edit `plan` in `render.yaml`, not in the dashboard.
 2. In Vercel, set `SPRING_API_URL` to the service's address for **Production**, then deploy the version of the site that uses it.
 3. Sign in on the live site, add a paper to the to-do list, complete it and remove it.
 
