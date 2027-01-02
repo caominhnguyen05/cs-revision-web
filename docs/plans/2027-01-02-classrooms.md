@@ -143,7 +143,7 @@ CREATE TABLE "classroom" (
     "id" UUID PRIMARY KEY,
     "teacher_id" TEXT NOT NULL REFERENCES "user" ("id") ON DELETE CASCADE,
     "name" TEXT NOT NULL,
-    "join_code" TEXT NOT NULL UNIQUE CHECK ("join_code" ~ '^[0-9]{6}$'),
+    "join_code" TEXT NOT NULL UNIQUE CHECK ("join_code" ~ '^[A-HJKMNP-Z2-9]{8}$'),
     "join_token" TEXT NOT NULL UNIQUE,
     "created_at" TIMESTAMPTZ NOT NULL DEFAULT statement_timestamp()
 );
@@ -162,15 +162,9 @@ CREATE TABLE "classroom_student" (
     PRIMARY KEY ("classroom_id", "student_id")
 );
 CREATE INDEX "classroom_student_student" ON "classroom_student" ("student_id");
-
-CREATE TABLE "wrong_join_code" (
-    "user_id" TEXT NOT NULL REFERENCES "user" ("id") ON DELETE CASCADE,
-    "created_at" TIMESTAMPTZ NOT NULL DEFAULT statement_timestamp()
-);
-CREATE INDEX "wrong_join_code_time" ON "wrong_join_code" ("created_at");
 ```
 
-Grants: `SELECT ("id", "name")` on `user`. `SELECT, INSERT, DELETE` on the four tables. `UPDATE ("name", "join_code", "join_token")` on `classroom`, which also allows `FOR UPDATE`.
+Grants: `SELECT ("id", "name")` on `user`. `SELECT, INSERT, DELETE` on the three tables. `UPDATE ("name", "join_code", "join_token")` on `classroom`, which also allows `FOR UPDATE`.
 
 | Request | Body | Answer |
 |---|---|---|
@@ -194,7 +188,7 @@ links: "javascript:alert(1)", "ftp://a.b", "docs.google.com/x", "https://", "//a
 - [ ] **Step 2: Write `ClassroomsApiTest`**
 
 ```java
-@Test void aTeacherCreatesAClassroom()      // 201; code matches [0-9]{6}; token matches [A-Za-z0-9_-]{22}; role TEACHER; students []
+@Test void aTeacherCreatesAClassroom()      // 201; code matches [A-HJKMNP-Z2-9]{8}; token matches [A-Za-z0-9_-]{22}; role TEACHER; students []
 @Test void repeatingTheRequestCreatesOne()  // same ID and values → 200 with the same code; other name → 409 ID_TAKEN
 @Test void aStudentCannotCreateOne()        // 403 TEACHERS_ONLY; an account without a role too
 @Test void anotherTeachersIdIsNotRevealed() // PUT another teacher's ID → 409 ID_TAKEN with no classroom data; GET → 404
@@ -207,7 +201,7 @@ links: "javascript:alert(1)", "ftp://a.b", "docs.google.com/x", "https://", "//a
 
 - [ ] **Step 3:** In `ApiRoleTest`, `SELECT 1 FROM "user"` becomes allowed because some columns are readable. Replace it with `SELECT "email" FROM "user"`, `SELECT "image" FROM "user"`, `SELECT * FROM "user"` and `UPDATE "user" SET "name" = 'x'`, all denied. Add `"6"` to `MigrationTest`.
 - [ ] **Step 4:** Run the new tests. Expected: fail.
-- [ ] **Step 5:** Implement. Code: `SecureRandom.nextInt(1_000_000)` with `%06d`. Token: 16 random bytes, base64url without padding. Insert with `ON CONFLICT DO NOTHING` and try new values up to 5 times if the code is taken. To count classrooms safely, first take `pg_advisory_xact_lock(hashtextextended('classrooms ' || :userId, 0))`. `PATCH`, `DELETE` and the invitation call `lock` first.
+- [ ] **Step 5:** Implement. Code: 8 characters, each chosen with `SecureRandom` from `ABCDEFGHJKMNPQRSTUVWXYZ23456789`. The API stores and returns it without the hyphen. Token: 16 random bytes, base64url without padding. Insert with `ON CONFLICT DO NOTHING` and try new values up to 5 times if the code is taken. To count classrooms safely, first take `pg_advisory_xact_lock(hashtextextended('classrooms ' || :userId, 0))`. `PATCH`, `DELETE` and the invitation call `lock` first.
 - [ ] **Step 6:** In `docs/deployment.md`, update the sentence about what the role may do. Run `./mvnw verify`. Expected: pass.
 - [ ] **Step 7:** Commit: `Add the classrooms API`
 
@@ -226,7 +220,7 @@ links: "javascript:alert(1)", "ftp://a.b", "docs.google.com/x", "https://", "//a
 | `POST /api/v1/me/classrooms` with exactly one of `{code}` or `{token}` | 200 `{classroomId}`, also if already a member |
 | `DELETE /api/v1/classrooms/{id}/students/{studentId}` | 204. Allowed for the teacher, and for a student with their own ID. Repeating it answers 404 |
 
-Refusals for joining: 403 `STUDENTS_ONLY`, 404 `UNKNOWN_CODE` or `UNKNOWN_INVITATION`, 409 `CLASSROOM_FULL`, 429 `TOO_MANY_CODES` (10 by this account in an hour) or `CODES_PAUSED` (200 on the whole site in an hour).
+Refusals for joining: 403 `STUDENTS_ONLY`, 400 for a malformed code, 404 `UNKNOWN_CODE` or `UNKNOWN_INVITATION`, 409 `CLASSROOM_FULL`. The API accepts only the stored form of a code. The site converts what people type.
 
 - [ ] **Step 1: Write `JoiningApiTest`**
 
@@ -235,18 +229,15 @@ Refusals for joining: 403 `STUDENTS_ONLY`, 404 `UNKNOWN_CODE` or `UNKNOWN_INVITA
 @Test void joiningAgainChangesNothing()     // 200; joined_at is unchanged
 @Test void aTeacherCannotJoin()             // 403 STUDENTS_ONLY, their own classroom too
 @Test void anOldCodeAndLinkStopWorking()    // after POST /invitation → 404 for both
-@Test void theEleventhWrongCodeIsRefused()  // 10 × 404, then 429 TOO_MANY_CODES even with a right code; the link still works
-@Test void wrongCodesExpireAfterAnHour()    // move created_at back 61 minutes with SQL → the right code works, old rows are gone
-@Test void wrongCodesOfEveryoneAreLimited() // 200 rows from other users → 429 CODES_PAUSED; the link still works
+@Test void unknownAndMalformedCodes()       // "AAAAAAAA" → 404 UNKNOWN_CODE; "k7mp4xqd", "123456", both code and token, neither → 400
 @Test void theLastPlaceGoesToOneStudent()   // 49 students, atOnce two joins → one 200, one 409 CLASSROOM_FULL
 @Test void leavingAndRemovingEndAccess()    // afterwards GET /classrooms/{id} → 404 and it is not in the list; another student's ID → 403
 @Test void anotherTeacherCannotRemove()     // 404
 ```
 
 - [ ] **Step 2:** Run it. Expected: fail with 404 from missing routes.
-- [ ] **Step 3:** Implement `Joining.join(String userId, String code, String token): UUID`. Annotate it `@Transactional(noRollbackFor = Refused.class)`, so a wrong code is recorded although the request fails. Order: role, then for a code the advisory lock `'join codes'`, delete rows older than an hour, both limits, lookup. Then lock the classroom, check again that the code or token is still current, check the number of students, insert. Recording is the only write before a refusal.
-- [ ] **Step 4:** Tests that add wrong codes affect the shared limit. Delete all rows of `wrong_join_code` in `@BeforeEach`, and keep these tests in this one class.
-- [ ] **Step 5:** Run `./mvnw verify`. Expected: pass. Commit: `Let students join and leave classrooms`
+- [ ] **Step 3:** Implement `Joining.join(String userId, String code, String token): UUID` in one transaction. Order: role, lookup, lock the classroom, check again that the code or token is still current, return at once for a member, check the number of students, insert with `ON CONFLICT DO NOTHING`.
+- [ ] **Step 4:** Run `./mvnw verify`. Expected: pass. Commit: `Let students join and leave classrooms`
 
 ### Task 4: Choosing a role on the site
 
@@ -291,13 +282,13 @@ test("an invitation preselects Student")             // /welcome?next=/join/<22 
 
 **Interfaces — produces:**
 - Types `Subject`, `Classroom`, `ClassroomSummary`, and `subjects: Record<Subject, { name: string; program: Program | null }>` with the names "CS IGCSE", "CS A-Level", "Maths A-Level". The program is null for Maths.
-- `isUuid(value: unknown): value is string`, `readJoinCode(value: string): string | null` (removes spaces and hyphens, then needs 6 digits)
+- `isUuid(value: unknown): value is string`, `readJoinCode(value: string): string | null` (removes spaces and hyphens, turns letters into capitals, then needs 8 characters of the code alphabet)
 - `getClassrooms()`, `getClassroom(id): Promise<Classroom | null>`, `getInvitation(token)`. Null means 404.
 - `readDraft(key)`, `saveDraft(key, draft)`, `clearDraft(key)` with `type Draft = { requestId: string; fields: Record<string, string> }`, in `sessionStorage`
 - `useChangeForm({ draftKey, action, onSaved }): { pending, outcome, submit(fields), draft }`. `action(requestId, fields)` returns a `ChangeOutcome`. The request ID survives `unknown` and `signed-out`, and is replaced after every other outcome, as in `score-form.tsx`. Leave the attempts form as it is.
 - Actions: `saveClassroom(id, input)`, `editClassroom(id, input)`, `deleteClassroom(id)`, `replaceInvitation(id)`, `joinClassroom({ code } | { token })`, `removeStudent(classroomId, studentId)`
 
-- [ ] **Step 1: Write the unit tests.** `readJoinCode("012 345")` → `"012345"`, and `"12345"`, `"1234567"`, `"１２３４５６"` → null. A draft round-trips, a malformed one reads as null, and a throwing `sessionStorage` is ignored.
+- [ ] **Step 1: Write the unit tests.** `readJoinCode(" k7mp-4xqd ")` → `"K7MP4XQD"`, and `"K7MP4XQ"`, `"K7MP4XQDA"`, `"K7MP4XQ0"` → null. A draft round-trips, a malformed one reads as null, and a throwing `sessionStorage` is ignored.
 - [ ] **Step 2: Write `classrooms.spec.ts`** with one browser context per person
 
 ```ts
@@ -308,7 +299,8 @@ test("a student who already joined goes straight to the classroom")
 test("a teacher who opens an invitation reads why they cannot join")
 test("replacing the invitation stops the old link")
 test("leaving and removing ask first, then end access") // the page then shows not found
-test("a wrong code says so, and the eleventh asks to wait")
+test("a wrong code says so and stays in the field")
+test("the code is shown as K7MP-4XQD and works in small letters")
 test("Classrooms shows only to signed-in people, without moving the page") // extend the existing navigation test
 test("a student sees no email address or invitation in the page source")
 ```
@@ -353,7 +345,7 @@ CREATE TABLE "lesson" (
 CREATE INDEX "lesson_time" ON "lesson" ("classroom_id", "starts_at");
 ```
 
-Grants: `SELECT, INSERT`, and `UPDATE` on every column except `id`, `classroom_id` and `created_at`. No `DELETE`.
+Grants: `SELECT, INSERT`, and `UPDATE` on every column except `id`, `classroom_id` and `created_at`. `DELETE`.
 
 | Request | Answer |
 |---|---|
@@ -361,6 +353,7 @@ Grants: `SELECT, INSERT`, and `UPDATE` on every column except `id`, `classroom_i
 | `PUT /api/v1/classrooms/{id}/lessons/{lessonId}` with `LessonInput` | 201 or 200 `Lesson` |
 | `GET /api/v1/lessons/{id}` | `Lesson` |
 | `PATCH /api/v1/lessons/{id}` with a full `LessonInput` | `Lesson`. New times on a canceled lesson → 409 `LESSON_CANCELED`, other fields are fine |
+| `DELETE /api/v1/lessons/{id}` | 204. From Task 12 on, 409 `LESSON_HAS_HOMEWORK` |
 | `POST /api/v1/lessons/{id}/cancel` with `{}` | `Lesson`. Repeating it changes nothing |
 | `GET /api/v1/me/calendar?from=&to=` | `{lessons: Lesson[], homework: []}`. Lessons where `starts_at < to AND ends_at > from`. Over 100 days, or `to` not after `from` → 400 |
 
@@ -374,6 +367,7 @@ Grants: `SELECT, INSERT`, and `UPDATE` on every column except `id`, `classroom_i
 @Test void theSubjectMustBelongToTheClassroom() // 400
 @Test void aSubjectInUseCannotBeRemoved()       // PATCH classroom → 409 SUBJECT_IN_USE
 @Test void cancelingIsFinalAndRepeatable()
+@Test void aMistakenLessonCanBeDeleted()        // upcoming, past and canceled → 204, then 404; afterwards the classroom can be deleted
 @Test void aClassroomWithLessonsCannotBeDeleted() // 409, even without students
 @Test void onlyMembersReadAndOnlyTheTeacherWrites() // student writes → 403; removed student, other teacher, other classroom → 404; no token → 401
 // CalendarApiTest
@@ -382,14 +376,14 @@ Grants: `SELECT, INSERT`, and `UPDATE` on every column except `id`, `classroom_i
 @Test void limitsTheRange()                     // 100 days → 200, more → 400
 ```
 
-- [ ] **Step 2:** Run. Expected: fail. Add `"7"` to `MigrationTest`, and `DELETE FROM "lesson"` to `ApiRoleTest`.
+- [ ] **Step 2:** Run. Expected: fail. Add `"7"` to `MigrationTest`; in `ApiRoleTest` deny `UPDATE "lesson" SET "classroom_id" = gen_random_uuid()`.
 - [ ] **Step 3:** Implement. Every write calls `ClassroomAccess.requireTeacher`, then `lock`. Map the foreign key violation on removing a subject to `SUBJECT_IN_USE`.
 - [ ] **Step 4:** Run `./mvnw verify`. Expected: pass. Commit: `Add the lessons and calendar API`
 
 ### Task 7: Lessons on the site
 
 **Files:**
-- Create: `lib/{lessons,local-time}.ts`, `lib/actions/lesson-actions.ts`, `components/{local-time,link-list,links-field}.tsx`, `app/classrooms/[id]/lesson-list.tsx`, `app/classrooms/[id]/lessons/new/page.tsx`, `app/classrooms/[id]/lessons/[lessonId]/{page,lesson-form,cancel-lesson}.tsx`
+- Create: `lib/{lessons,local-time}.ts`, `lib/actions/lesson-actions.ts`, `components/{local-time,link-list,links-field}.tsx`, `app/classrooms/[id]/lesson-list.tsx`, `app/classrooms/[id]/lessons/new/page.tsx`, `app/classrooms/[id]/lessons/[lessonId]/{page,lesson-form,cancel-lesson,delete-lesson}.tsx`
 - Modify: `app/classrooms/[id]/page.tsx`
 - Test: `lib/local-time.test.ts`, `tests/e2e/lessons.spec.ts`
 
@@ -399,7 +393,7 @@ Grants: `SELECT, INSERT`, and `UPDATE` on every column except `id`, `classroom_i
 - `<LocalTime instant end? />`: renders after the first render in the browser, and keeps its space until then. Output: `Sat 9 Jan 2027, 10:00–11:30`.
 - `<LinkList links />` and `<LinksField name value onChange />`, one link per row, up to 10
 - `readLinks(links: string[]): { links: string[] } | { error: string }` in `classroom-utils.ts`. It adds `https://` to something like `docs.google.com/x`, and refuses other schemes.
-- Actions: `saveLesson(id, classroomId, input)`, `editLesson(id, input)`, `cancelLesson(id)`
+- Actions: `saveLesson(id, classroomId, input)`, `editLesson(id, input)`, `cancelLesson(id)`, `deleteLesson(id)`, where `missing` counts as deleted
 
 - [ ] **Step 1: Write `local-time.test.ts`**, setting `process.env.TZ` in each test
 
@@ -422,6 +416,7 @@ test("a teacher in Hanoi and a student in London see the same lesson in their ow
 test("upcoming lessons come before past ones")     // upcoming soonest first, past newest first
 test("a lesson is changed after it ended")         // adds content and a link; the link has rel="noopener noreferrer"
 test("canceling asks first and crosses the lesson out")
+test("deleting warns that students are not told")   // "Students are not told. If they are expecting this lesson, cancel it instead."
 test("a skipped local time is refused with an explanation") // timezoneId Europe/London: "This time does not exist because the clocks change."
 test("text is shown as typed")                     // "<b>x</b>\nsecond line" appears literally on two lines
 ```
@@ -471,10 +466,10 @@ test("a student sees only their own classrooms and no New lesson")
 - Test: `AnnouncementsApiTest.java`, `NotificationsApiTest.java`
 
 **Interfaces — produces:**
-- `Notifications.tellAnnouncement(UUID classroomId, UUID announcementId): void`, `Notifications.forget(String userId, UUID classroomId): void`. These, and the ones added in Tasks 12 and 15, are `@Transactional(propagation = MANDATORY)`, so they can only run inside the change they report.
+- `Notifications.tellAnnouncement(UUID classroomId, UUID announcementId): void`, `Notifications.tellJoined(UUID classroomId, String studentId): void` for the teacher, `Notifications.forget(String userId, UUID classroomId): void`. These, and the ones added in Tasks 12 and 15, are `@Transactional(propagation = MANDATORY)`, so they can only run inside the change they report.
 - `Announcements.postLessonChange(Lesson before, Lesson after, String message): void`
 - `Announcement`: `{id, kind, body, createdAt, lesson: {id, title} | null, previousStartsAt, previousEndsAt, startsAt, endsAt}`
-- `Notification`: `{id, kind, classroomId, classroomName, announcementId, announcementKind, homeworkId, homeworkTitle, studentId, studentName, createdAt, read}`. The homework and student fields are null until Task 12 fills them
+- `Notification`: `{id, kind, classroomId, classroomName, announcementId, announcementKind, homeworkId, homeworkTitle, studentId, studentName, createdAt, read}`. The homework fields are null until Task 12 fills them
 
 ```sql
 CREATE TABLE "announcement" (
@@ -498,11 +493,14 @@ CREATE TABLE "notification" (
     "id" BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     "user_id" TEXT NOT NULL REFERENCES "user" ("id") ON DELETE CASCADE,
     "classroom_id" UUID NOT NULL REFERENCES "classroom" ("id") ON DELETE CASCADE,
-    "kind" TEXT NOT NULL CONSTRAINT "notification_kind" CHECK ("kind" IN ('ANNOUNCEMENT')),
+    "kind" TEXT NOT NULL CONSTRAINT "notification_kind" CHECK ("kind" IN ('ANNOUNCEMENT', 'STUDENT_JOINED')),
     "announcement_id" UUID REFERENCES "announcement" ("id") ON DELETE CASCADE,
+    "student_id" TEXT REFERENCES "user" ("id") ON DELETE CASCADE,
     "created_at" TIMESTAMPTZ NOT NULL DEFAULT statement_timestamp(),
     "read_at" TIMESTAMPTZ,
-    CONSTRAINT "notification_subject" CHECK ("announcement_id" IS NOT NULL)
+    CONSTRAINT "notification_subject" CHECK (
+        ("kind" = 'ANNOUNCEMENT') = ("announcement_id" IS NOT NULL)
+        AND ("kind" = 'STUDENT_JOINED') = ("student_id" IS NOT NULL))
 );
 CREATE INDEX "notification_list" ON "notification" ("user_id", "id" DESC);
 CREATE INDEX "notification_unread" ON "notification" ("user_id") WHERE "read_at" IS NULL;
@@ -538,6 +536,8 @@ Grants: `announcement`: `SELECT, INSERT, DELETE, UPDATE ("body")`. `notification
 @Test void markingUpToLeavesNewerOnesUnread()
 @Test void leavingRemovesThatClassroomsNotifications() // other classrooms keep theirs
 @Test void nobodyIsToldAfterBeingRemoved()        // atOnce(remove student, post), 25 rounds: a removed student never has a row
+@Test void joiningTellsTheTeacher()               // joining again while a member adds none; leaving and rejoining adds one
+@Test void deletingALessonRemovesItsAnnouncements() // and their notifications; nobody is told
 @Test void joiningLaterBringsNoOldNotifications() // but the announcements are visible
 ```
 
@@ -590,11 +590,12 @@ it("continues after a failed check")               // check rejects → next one
 it("stops for good when told to")                  // "stop" → nothing after 10 minutes or a visibility change
 ```
 
-- [ ] **Step 2: Write the other tests.** `notification-utils.test.ts`: an announcement leads to `/classrooms/<id>#announcement-<id>`, with text for a post, a moved lesson and a canceled one. `notifications.spec.ts`:
+- [ ] **Step 2: Write the other tests.** `notification-utils.test.ts`: an announcement leads to `/classrooms/<id>#announcement-<id>`, with text for a post, a moved lesson and a canceled one. `STUDENT_JOINED` reads "Ben joined IGCSE CS Group" and leads to the classroom. `notifications.spec.ts`:
 
 ```ts
 test("a student sees the number, opens the announcement and the number drops")
 test("a new announcement appears after 45 seconds without a reload") // page.clock.fastForward
+test("a teacher is told when a student joins")
 test("mark all as read leaves one that arrives meanwhile")
 test("an expired session stops the bell quietly")                   // setSessionExpiry(email, -1): one 401, then no more requests, no toast
 test("signed-out visitors make no notification requests")
@@ -661,15 +662,14 @@ CREATE INDEX "lesson_reviewed_homework_homework" ON "lesson_reviewed_homework" (
 
 ALTER TABLE "notification"
     ADD COLUMN "homework_id" UUID REFERENCES "homework" ("id") ON DELETE CASCADE,
-    ADD COLUMN "student_id" TEXT REFERENCES "user" ("id") ON DELETE CASCADE,
     DROP CONSTRAINT "notification_kind",
     DROP CONSTRAINT "notification_subject",
     ADD CONSTRAINT "notification_kind" CHECK ("kind" IN
-        ('ANNOUNCEMENT', 'HOMEWORK_POSTED', 'DEADLINE_MOVED', 'SUBMITTED', 'GRADED')),
+        ('ANNOUNCEMENT', 'STUDENT_JOINED', 'HOMEWORK_POSTED', 'DEADLINE_MOVED', 'SUBMITTED', 'GRADED')),
     ADD CONSTRAINT "notification_subject" CHECK (
         ("kind" = 'ANNOUNCEMENT') = ("announcement_id" IS NOT NULL)
-        AND ("kind" <> 'ANNOUNCEMENT') = ("homework_id" IS NOT NULL)
-        AND ("kind" = 'SUBMITTED') = ("student_id" IS NOT NULL));
+        AND ("kind" NOT IN ('ANNOUNCEMENT', 'STUDENT_JOINED')) = ("homework_id" IS NOT NULL)
+        AND ("kind" IN ('STUDENT_JOINED', 'SUBMITTED')) = ("student_id" IS NOT NULL));
 ```
 
 Grants: `homework`: `SELECT, INSERT, DELETE, UPDATE` on `title, instructions, links, paper_id, total_marks, due_at`. `submission`: `SELECT, INSERT ("homework_id", "student_id", "body", "links"), UPDATE ("body", "links", "version", "submitted_at")`. No `DELETE` on submissions. `lesson_reviewed_homework`: `SELECT, INSERT, DELETE`.
@@ -693,6 +693,7 @@ Grants: `homework`: `SELECT, INSERT, DELETE, UPDATE` on `title, instructions, li
 @Test void aPaperIsOnlyAShortcut()                    // user_paper and attempt rows are equal before and after posting
 @Test void aStudentSeesOnlyTheirOwnSubmission()       // response has no classmate's body and "students":null
 @Test void countsIgnoreStudentsWhoLeft()
+@Test void aLessonWithHomeworkCannotBeDeleted()       // its own or reviewed → 409 LESSON_HAS_HOMEWORK; also atOnce with adding homework, 25 rounds
 @Test void accessIsChecked()                          // all writers and readers, as before
 @Test void theCalendarShowsDeadlines()                // at "from" included, at "to" not
 @Test void aLessonListsReviewedHomework()             // added twice → listed once, with the lesson that set it; nobody is told

@@ -34,7 +34,7 @@ The A-Level Maths paper list is a separate project with its own design. Classroo
 
 - A classroom has a name, one teacher, one or more students and one or more subjects: CS IGCSE, CS A-Level or Maths A-Level. Every lesson has one of those subjects, and its homework has the same one.
 - Lessons, homework and announcements go to the whole classroom.
-- Students join at once, with a link or a 6-digit code. The teacher can replace both together, which stops the old ones, and can remove a student.
+- Students join at once, with a link or an 8-character code. The teacher can replace both together, which stops the old ones, and can remove a student.
 - A student who joins late sees everything posted before.
 - Students see the teacher's and classmates' names, never emails, submissions, grades or feedback. † The teacher also sees names only.
 - A student can leave. Leaving and being removed do the same thing: access ends, submissions and grades are kept but hidden, and they return if the student joins again. Only the membership row is deleted.
@@ -43,9 +43,8 @@ The A-Level Maths paper list is a separate project with its own design. Classroo
 
 ### Joining safely
 
-A 6-digit code has only a million values, so guessing must be slow:
-
-- † After 10 wrong codes in an hour, an account has to wait. Accounts are free to create, so there is also a limit of 200 wrong codes an hour for the whole site. Above it, joining by code pauses, and links still work.
+- The code has 8 characters, shown as `K7MP-4XQD`. It uses capital letters and digits without I, L, O, 0 and 1, which are easy to confuse. Capitals, spaces and the hyphen do not matter when typing it.
+- That gives about 850 billion codes. Even with 50 classrooms and 100 tries a second, finding one would take about five years on average, so wrong codes need no limit.
 - † The link holds a long random value instead of the code, so it cannot be guessed.
 - † The link opens a page with the classroom's name, the teacher's name and a **Join** button. Opening it never joins by itself. Someone signed out signs in or signs up first, chooses a role if they have none, then returns to this page.
 
@@ -56,7 +55,8 @@ A 6-digit code has only a million values, so guessing must be slow:
 - A lesson can be moved or canceled. A canceled lesson stays visible, crossed out.
 - Moving or canceling posts an announcement by itself, with an optional message from the teacher. † It is not posted if both the old and new start are in the past, because that only corrects the record.
 - Creating a lesson tells nobody. † Nor does changing its text.
-- † A lesson lasts at most 8 hours. Canceling is final, and lessons cannot be deleted. Homework in a canceled lesson stays open.
+- † A lesson lasts at most 8 hours. Canceling is final. Homework in a canceled lesson stays open.
+- A lesson created by mistake can be deleted while it has no homework, new or reviewed. This also removes its automatic announcements, and tells nobody. The confirmation says so, and suggests canceling if students are expecting the lesson.
 
 ### Homework reviewed
 
@@ -109,6 +109,7 @@ NEW HOMEWORK
 
 | Who | Is told when |
 |---|---|
+| Teacher | A student joins a classroom, † also when they rejoin |
 | Teacher | A student submits or resubmits |
 | Students | An announcement is posted, including automatic ones |
 | Students | Homework is posted |
@@ -129,7 +130,7 @@ NEW HOMEWORK
 | `/welcome` | † Choose a role, once | The same |
 | `/classrooms` | Their classrooms, **New classroom** | Their classrooms, a field for the code |
 | `/classrooms/[id]` | Lessons with homework, announcements, students, invitation | The same, with their own homework status and no controls |
-| `/classrooms/[id]/lessons/[lessonId]` | Lesson details, homework reviewed with everyone's marks, edit, move, cancel, add homework | Lesson details, homework reviewed with their own marks, homework |
+| `/classrooms/[id]/lessons/[lessonId]` | Lesson details, homework reviewed with everyone's marks, edit, move, cancel, delete, add homework | Lesson details, homework reviewed with their own marks, homework |
 | `/homework/[id]` | Students on the left, submission, marks and feedback | Instructions, their submission, grade and feedback |
 | `/calendar` | All their classrooms, **New lesson** | All their classrooms |
 | `/join/[token]` | An explanation that teachers cannot join | Classroom and teacher name, **Join** |
@@ -191,10 +192,9 @@ erDiagram
 | Table | Columns that matter |
 |---|---|
 | `user_role` | `user_id` (key), `role` (`TEACHER` or `STUDENT`). No row means not chosen yet. The API may add a row but not change one |
-| `classroom` | `teacher_id`, `name`, `join_code` (six digits as text, unique), `join_token` (128 random bits, unique) |
+| `classroom` | `teacher_id`, `name`, `join_code` (8 characters without the hyphen, unique), `join_token` (128 random bits, unique) |
 | `classroom_subject` | `classroom_id`, `subject` (key). `lesson` refers to both, so a subject in use cannot be removed |
 | `classroom_student` | `classroom_id`, `student_id` (key), `joined_at` |
-| `wrong_join_code` | `user_id`, `created_at`. Rows older than an hour are deleted when a new one is added |
 | `lesson` | `classroom_id`, `subject`, `title`, `objectives`, `content`, `links`, `starts_at`, `ends_at`, `canceled_at` |
 | `announcement` | `classroom_id`, `kind` (`POST`, `LESSON_MOVED`, `LESSON_CANCELED`), `body`, `lesson_id`, old and new start and end |
 | `homework` | `lesson_id`, `title`, `instructions`, `links`, `paper_id`, `total_marks`, `due_at` |
@@ -217,7 +217,7 @@ erDiagram
 | `PUT /api/v1/classrooms/{id}`, `PATCH`, `DELETE`, `POST /{id}/invitation` | Teacher |
 | `GET /api/v1/invitations/{token}`, `POST /api/v1/me/classrooms` with a code or token | Student |
 | `DELETE /api/v1/classrooms/{id}/students/{studentId}` | Teacher, or that student |
-| `PUT /api/v1/classrooms/{id}/lessons/{lessonId}`, `GET` and `PATCH /api/v1/lessons/{id}`, `POST /{id}/cancel` | Teacher writes, members read |
+| `PUT /api/v1/classrooms/{id}/lessons/{lessonId}`, `GET` and `PATCH` and `DELETE /api/v1/lessons/{id}`, `POST /{id}/cancel` | Teacher writes, members read |
 | `PUT /api/v1/classrooms/{id}/announcements/{announcementId}`, `PATCH` and `DELETE /api/v1/announcements/{id}` | Teacher |
 | `PUT /api/v1/lessons/{id}/homework/{homeworkId}`, `GET`, `PATCH` and `DELETE /api/v1/homework/{id}` | Teacher writes, members read |
 | `PUT` and `DELETE /api/v1/lessons/{id}/reviewed-homework/{homeworkId}` | Teacher |
@@ -242,7 +242,7 @@ erDiagram
 | Two students take the last place, or one joins while being removed | Joining and removing lock the classroom row |
 | Something is posted while a student is removed | Posting locks the classroom row before choosing who is told |
 
-A change and its notifications are one transaction. Wrong join codes must be recorded even though the request fails, so that transaction commits before the 404 is sent.
+A change and its notifications are one transaction.
 
 ### Access to accounts
 
