@@ -3,7 +3,7 @@
 ## Overview
 
 - **The site:** a Next.js application on Vercel, in `frontend/`. Vercel uses that folder as its root directory. Paths in this document are relative to it.
-- **The API:** a Spring Boot application in `backend/`, on Render ([ADR 0003](adr/0003-render-for-the-backend.md)). It owns papers and progress ([contracts](../backend/openapi/)).
+- **The API:** a Spring Boot application in `backend/`, on Render ([ADR 0003](adr/0003-render-for-the-backend.md)). It owns papers, progress and attempts ([contracts](../backend/openapi/)).
 - **The database:** PostgreSQL on Neon, used by both.
 
 ```mermaid
@@ -36,13 +36,15 @@ The browser never calls the API. Next.js does, at `SPRING_API_URL`, through `lib
 - **Signing keys:** `Jwks`, for the tokens that identify a user to the API.
 - **Rate limits:** `RateLimit`, shared by all server instances.
 - **Progress:** `UserPaper`, one row per user and paper with a `TODO` or `COMPLETED` status. Only the API reads and writes it. The site calls it through `lib/progress.ts`.
-- **Paper catalogue:** `Paper`, with IDs such as `9618_s24_qp_11`. The API lists it to anyone. The site caches the list for five minutes, so new papers appear within that time after a migration, without a deployment. File names and links are built from the IDs. PDFs are linked, not stored.
+- **Attempts:** `attempt`, one row per recorded score. Its ID comes from the browser, so a repeated save is stored once. Percentages, best, latest and trends are calculated on every read. A paper with attempts counts as completed, whether or not it is marked in `UserPaper`. The site does not use attempts yet.
+- **One change at a time:** every change to progress or attempts first takes a PostgreSQL advisory lock for that user and paper, held until the transaction ends. Without it, saving a score while adding the same paper to the to-do list could leave it both completed and to-do. A row lock would not help, because there may be no row yet.
+- **Paper catalogue:** `Paper`, with IDs such as `9618_s24_qp_11` and the maximum mark ([evidence](evidence/paper-max-marks.md)). The API lists it to anyone. The site caches the list for five minutes, so new papers appear within that time after a migration, without a deployment. File names and links are built from the IDs. PDFs are linked, not stored.
 
 ## Known limitations and direction
 
 | Today | Direction |
 |---|---|
-| Scores are not recorded | Score tracking and statistics on `UserPaper` |
+| Scores are recorded only through the API | [Attempt history and trends](plans/2027-01-02-attempts.md) on the site |
 | Code grouped by type | Feature-based structure ([ADR 0001](adr/0001-feature-based-structure.md)) |
 
 ## Delivery

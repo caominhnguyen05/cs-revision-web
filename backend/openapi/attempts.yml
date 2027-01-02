@@ -1,0 +1,242 @@
+openapi: 3.0.3
+info:
+  title: CS Revision Hub attempts
+  version: 1.0.0
+  description: >-
+    The scores a user has recorded. A paper with attempts counts as completed
+    (see progress.yml). A request with unknown fields is refused.
+security:
+  - token: []
+paths:
+  /api/v1/me/attempts:
+    get:
+      summary: The user's attempts at one paper, and its maximum mark
+      parameters:
+        - name: paperId
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/PaperId'
+      responses:
+        '200':
+          description: >-
+            Newest first: by date, then by the time it was first saved, then by ID.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/History'
+        '400':
+          $ref: '#/components/responses/Malformed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/UnknownPaper'
+  /api/v1/me/attempts/trends:
+    get:
+      summary: The user's attempts, grouped by program and component
+      responses:
+        '200':
+          description: Only groups that have attempts. Each has its oldest attempt first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Trend'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/me/attempts/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: >-
+          Chosen by the browser, once for each new form. IDs belong to one user:
+          two users may have the same one.
+        schema:
+          type: string
+          format: uuid
+    put:
+      summary: Record an attempt
+      description: >-
+        Repeating the request is safe. It also removes the paper from the to-do
+        list. It never changes an attempt: use PATCH for that.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [paperId, marks, attemptedOn]
+              properties:
+                paperId:
+                  $ref: '#/components/schemas/PaperId'
+                marks:
+                  $ref: '#/components/schemas/Marks'
+                attemptedOn:
+                  $ref: '#/components/schemas/AttemptedOn'
+      responses:
+        '201':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Attempt'
+        '200':
+          description: The same attempt was saved before. Nothing changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Attempt'
+        '400':
+          $ref: '#/components/responses/Malformed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/UnknownPaper'
+        '409':
+          description: >-
+            The user has an attempt with this ID and other values, for example
+            because it was edited after it was saved. Nothing changed.
+    patch:
+      summary: Correct the marks and the date
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [marks, attemptedOn]
+              properties:
+                marks:
+                  $ref: '#/components/schemas/Marks'
+                attemptedOn:
+                  $ref: '#/components/schemas/AttemptedOn'
+      responses:
+        '200':
+          description: The corrected attempt.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Attempt'
+        '400':
+          $ref: '#/components/responses/Malformed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/UnknownAttempt'
+    delete:
+      summary: Delete an attempt
+      description: >-
+        After the last attempt the paper is completed only if the user also
+        marked it as completed. It does not return to the to-do list.
+      responses:
+        '204':
+          description: Deleted.
+        '400':
+          $ref: '#/components/responses/Malformed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/UnknownAttempt'
+components:
+  securitySchemes:
+    token:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Created by the Next.js server (docs/adr/0005). Its subject is the user ID.
+  schemas:
+    PaperId:
+      type: string
+      pattern: '^[0-9]{4}_[a-z][0-9]{2}_qp_[0-9]{2}$'
+      example: 0478_s24_qp_11
+    Marks:
+      type: integer
+      minimum: 0
+      description: At most the maximum mark of the paper.
+      example: 60
+    AttemptedOn:
+      type: string
+      format: date
+      description: >-
+        The user's own calendar date. At most tomorrow in UTC, because it may
+        already be tomorrow where the user is.
+      example: '2027-01-31'
+    Attempt:
+      type: object
+      required: [id, paperId, marks, maxMark, percentage, attemptedOn, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        paperId:
+          $ref: '#/components/schemas/PaperId'
+        marks:
+          $ref: '#/components/schemas/Marks'
+        maxMark:
+          type: integer
+          minimum: 1
+          example: 75
+        percentage:
+          type: number
+          description: Not rounded.
+          example: 80
+        attemptedOn:
+          $ref: '#/components/schemas/AttemptedOn'
+        createdAt:
+          type: string
+          format: date-time
+          description: When it was first saved. Corrections do not change it.
+    History:
+      type: object
+      required: [paperId, maxMark, items, best, latest]
+      properties:
+        paperId:
+          $ref: '#/components/schemas/PaperId'
+        maxMark:
+          type: integer
+          minimum: 1
+          example: 75
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Attempt'
+        best:
+          description: The highest marks. The newest of these if several are equal.
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/Attempt'
+        latest:
+          description: The first item.
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/Attempt'
+    Trend:
+      type: object
+      required: [program, component, attempts]
+      properties:
+        program:
+          type: string
+          enum: [a-level, igcse]
+        component:
+          type: integer
+          example: 1
+        attempts:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/Attempt'
+  responses:
+    Malformed:
+      description: >-
+        An ID, date or body does not have the right form, the marks are not from 0
+        to the maximum, or the date is in the future.
+    Unauthorized:
+      description: The token is missing or invalid, or the account no longer exists.
+    UnknownPaper:
+      description: No paper has this ID.
+    UnknownAttempt:
+      description: The user has no attempt with this ID. Another user may have one.

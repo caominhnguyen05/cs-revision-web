@@ -15,6 +15,14 @@ spring:
         connectTimeout: 5 # seconds
         socketTimeout: 15 # seconds
         ApplicationName: cs-revision-backend
+  jackson:
+    # Refuse a request that is not exactly what the contract describes. Otherwise
+    # 12.5 marks would be saved as 12, and an unknown field would be ignored.
+    deserialization:
+      accept-float-as-int: false
+      fail-on-unknown-properties: true
+    mapper:
+      allow-coercion-of-scalars: false
   jdbc:
     template:
       query-timeout: 10s
