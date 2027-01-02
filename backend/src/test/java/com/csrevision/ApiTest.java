@@ -65,8 +65,13 @@ abstract class ApiTest {
 
 	/** Sends a request without a token when the user is null. */
 	protected HttpResponse<String> send(String method, String path, String user) throws Exception {
+		return send(method, path, user, null);
+	}
+
+	protected HttpResponse<String> send(String method, String path, String user, String json) throws Exception {
 		var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
-				.method(method, BodyPublishers.noBody());
+				.method(method, json == null ? BodyPublishers.noBody() : BodyPublishers.ofString(json))
+				.header("Content-Type", "application/json");
 		if (user != null) {
 			String token = TokenIssuer.sign(ISSUER.validClaims().subject(user).build(), KEY);
 			request.header("Authorization", "Bearer " + token);
@@ -74,6 +79,13 @@ abstract class ApiTest {
 		try (HttpClient client = HttpClient.newHttpClient()) {
 			return client.send(request.build(), BodyHandlers.ofString());
 		}
+	}
+
+	protected static String createUser() throws SQLException {
+		String id = UUID.randomUUID().toString();
+		TestDatabase.execute(URL, "INSERT INTO \"user\" (\"id\", \"name\", \"email\") VALUES ('%s', 'Student', '%s@example.test')"
+				.formatted(id, id));
+		return id;
 	}
 
 	private static void drop(String database) {

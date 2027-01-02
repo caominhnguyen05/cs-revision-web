@@ -10,6 +10,7 @@ export type Paper = {
   season: "MAY_JUNE" | "OCT_NOV";
   component: number;
   variant: number;
+  maxMark: number;
 };
 
 /** The same for everyone, so it is cached. New papers appear within 5 minutes. */

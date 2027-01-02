@@ -21,7 +21,13 @@ class ApiRoleTest extends ApiTest {
 			"SELECT 1 FROM \"verification\"",
 			"SELECT 1 FROM \"jwks\"",
 			"DELETE FROM \"paper\"",
+			"UPDATE \"paper\" SET \"max_mark\" = 100",
 			"TRUNCATE \"user_paper\"",
+			"TRUNCATE \"attempt\"",
+			"UPDATE \"attempt\" SET \"user_id\" = 'other'",
+			"UPDATE \"attempt\" SET \"paper_id\" = '0478_s24_qp_11'",
+			"UPDATE \"attempt\" SET \"created_at\" = now()",
+			"INSERT INTO \"attempt\" VALUES ('u', gen_random_uuid(), '0478_s24_qp_11', 1, '2024-01-01', '2024-01-01')",
 			"CREATE TABLE extra (id int)" })
 	void theApiRoleCannot(String sql) throws SQLException {
 		try (var connection = DriverManager.getConnection(URL, ROLE, ROLE_PASSWORD);

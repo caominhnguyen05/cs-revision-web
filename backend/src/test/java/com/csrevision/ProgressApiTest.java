@@ -3,8 +3,6 @@ package com.csrevision;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.net.http.HttpResponse;
-import java.sql.SQLException;
-import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -19,23 +17,23 @@ class ProgressApiTest extends ApiTest {
 	@Test
 	void movesAPaperFromTodoToCompletedAndRemovesIt() throws Exception {
 		String user = createUser();
-		assertThat(lists(user)).isEqualTo("{\"todo\":[],\"completed\":[]}");
+		assertThat(lists(user)).isEqualTo("{\"todo\":[],\"completed\":[],\"attempted\":[]}");
 
 		assertThat(change("PUT", A + "/todo", user).statusCode()).isEqualTo(204);
 		assertThat(change("PUT", B + "/todo", user).statusCode()).isEqualTo(204);
-		assertThat(lists(user)).isEqualTo("{\"todo\":[\"" + A + "\",\"" + B + "\"],\"completed\":[]}");
+		assertThat(lists(user)).isEqualTo("{\"todo\":[\"" + A + "\",\"" + B + "\"],\"completed\":[],\"attempted\":[]}");
 
 		assertThat(change("PUT", A + "/completed", user).statusCode()).isEqualTo(204);
-		assertThat(lists(user)).isEqualTo("{\"todo\":[\"" + B + "\"],\"completed\":[\"" + A + "\"]}");
+		assertThat(lists(user)).isEqualTo("{\"todo\":[\"" + B + "\"],\"completed\":[\"" + A + "\"],\"attempted\":[]}");
 
 		// The wrong list is a no-op.
 		assertThat(change("DELETE", A + "/todo", user).statusCode()).isEqualTo(204);
 		assertThat(change("DELETE", B + "/completed", user).statusCode()).isEqualTo(204);
-		assertThat(lists(user)).isEqualTo("{\"todo\":[\"" + B + "\"],\"completed\":[\"" + A + "\"]}");
+		assertThat(lists(user)).isEqualTo("{\"todo\":[\"" + B + "\"],\"completed\":[\"" + A + "\"],\"attempted\":[]}");
 
 		assertThat(change("DELETE", A + "/completed", user).statusCode()).isEqualTo(204);
 		assertThat(change("DELETE", B + "/todo", user).statusCode()).isEqualTo(204);
-		assertThat(lists(user)).isEqualTo("{\"todo\":[],\"completed\":[]}");
+		assertThat(lists(user)).isEqualTo("{\"todo\":[],\"completed\":[],\"attempted\":[]}");
 	}
 
 	@Test
@@ -44,7 +42,7 @@ class ProgressApiTest extends ApiTest {
 		String second = createUser();
 		change("PUT", A + "/todo", first);
 
-		assertThat(lists(second)).isEqualTo("{\"todo\":[],\"completed\":[]}");
+		assertThat(lists(second)).isEqualTo("{\"todo\":[],\"completed\":[],\"attempted\":[]}");
 		assertThat(change("DELETE", A + "/todo?userId=" + first, second).statusCode()).isEqualTo(204);
 		assertThat(lists(first)).contains(A);
 	}
@@ -99,12 +97,5 @@ class ProgressApiTest extends ApiTest {
 
 	private HttpResponse<String> change(String method, String path, String user) throws Exception {
 		return send(method, PROGRESS + "/" + path, user);
-	}
-
-	private static String createUser() throws SQLException {
-		String id = UUID.randomUUID().toString();
-		TestDatabase.execute(URL, "INSERT INTO \"user\" (\"id\", \"name\", \"email\") VALUES ('%s', 'Student', '%s@example.test')"
-				.formatted(id, id));
-		return id;
 	}
 }

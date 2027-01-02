@@ -4,44 +4,28 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.csrevision.progress.PaperProgress;
-import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.UUID;
 import java.util.concurrent.Executors;
-import org.flywaydb.core.Flyway;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
-class PaperProgressTest {
+class PaperProgressTest extends ApiTest {
 
-	private static final String DATABASE = "progress_test_" + UUID.randomUUID().toString().replace("-", "");
-	private static final String URL = TestDatabase.urlOf(DATABASE);
 	private static final String A = "0478_s24_qp_11";
 	private static final String B = "0478_s24_qp_12";
 	private static final String C = "9618_w23_qp_41";
-	private static JdbcClient jdbc;
-	private static PaperProgress progress;
+	private static final JdbcClient jdbc = JdbcClient.create(
+			new DriverManagerDataSource(URL, TestDatabase.USERNAME, TestDatabase.PASSWORD));
 
-	@BeforeAll
-	static void migrateDatabase() throws SQLException {
-		TestDatabase.execute(TestDatabase.URL, "CREATE DATABASE " + DATABASE);
-		Flyway.configure().dataSource(URL, TestDatabase.USERNAME, TestDatabase.PASSWORD).load().migrate();
-		jdbc = JdbcClient.create(new DriverManagerDataSource(URL, TestDatabase.USERNAME, TestDatabase.PASSWORD));
-		progress = new PaperProgress(jdbc);
-	}
-
-	@AfterAll
-	static void dropDatabase() throws SQLException {
-		TestDatabase.execute(TestDatabase.URL, "DROP DATABASE IF EXISTS " + DATABASE);
-	}
+	@Autowired
+	private PaperProgress progress;
 
 	@Test
-	void readsListsInOrderWithUnknownCompletionDatesFirst() {
+	void readsListsInOrderWithUnknownCompletionDatesFirst() throws Exception {
 		String user = createUser();
 		seedProgress(user, A, "TODO", "2024-01-04", null);
 		seedProgress(user, B, "TODO", "2024-01-02", null);
@@ -58,7 +42,7 @@ class PaperProgressTest {
 	}
 
 	@Test
-	void completionPreservesCreationTimeAndAnExistingCompletionDate() {
+	void completionPreservesCreationTimeAndAnExistingCompletionDate() throws Exception {
 		String user = createUser();
 		seedProgress(user, A, "TODO", "2024-01-01", null);
 		progress.complete(user, A);
@@ -79,7 +63,7 @@ class PaperProgressTest {
 	}
 
 	@Test
-	void removalsAreScopedToTheUserAndStatus() {
+	void removalsAreScopedToTheUserAndStatus() throws Exception {
 		String first = createUser();
 		String second = createUser();
 		progress.addTodo(first, A);
@@ -88,13 +72,13 @@ class PaperProgressTest {
 
 		progress.removeCompleted(first, A);
 		progress.removeTodo(second, A);
-		assertThat(progress.getPaperLists(first)).isEqualTo(new PaperProgress.PaperLists(List.of(A), List.of()));
-		assertThat(progress.getPaperLists(second)).isEqualTo(new PaperProgress.PaperLists(List.of(), List.of(A)));
+		assertThat(progress.getPaperLists(first)).isEqualTo(new PaperProgress.PaperLists(List.of(A), List.of(), List.of()));
+		assertThat(progress.getPaperLists(second)).isEqualTo(new PaperProgress.PaperLists(List.of(), List.of(A), List.of()));
 
 		progress.removeTodo(first, A);
 		progress.removeCompleted(second, A);
-		assertThat(progress.getPaperLists(first)).isEqualTo(new PaperProgress.PaperLists(List.of(), List.of()));
-		assertThat(progress.getPaperLists(second)).isEqualTo(new PaperProgress.PaperLists(List.of(), List.of()));
+		assertThat(progress.getPaperLists(first)).isEqualTo(new PaperProgress.PaperLists(List.of(), List.of(), List.of()));
+		assertThat(progress.getPaperLists(second)).isEqualTo(new PaperProgress.PaperLists(List.of(), List.of(), List.of()));
 	}
 
 	@Test
@@ -116,18 +100,18 @@ class PaperProgressTest {
 	}
 
 	@Test
-	void unknownPapersAreRejectedOnWritesAndIgnoredOnRemoval() {
+	void unknownPapersAreRejectedOnWritesAndIgnoredOnRemoval() throws Exception {
 		String user = createUser();
 		String unknown = "0478_s24_qp_99";
 		assertThatThrownBy(() -> progress.addTodo(user, unknown)).isInstanceOf(DataIntegrityViolationException.class);
 		assertThatThrownBy(() -> progress.complete(user, unknown)).isInstanceOf(DataIntegrityViolationException.class);
 		progress.removeTodo(user, unknown);
 		progress.removeCompleted(user, unknown);
-		assertThat(progress.getPaperLists(user)).isEqualTo(new PaperProgress.PaperLists(List.of(), List.of()));
+		assertThat(progress.getPaperLists(user)).isEqualTo(new PaperProgress.PaperLists(List.of(), List.of(), List.of()));
 	}
 
 	@Test
-	void deletingAUserDeletesOnlyTheirProgress() {
+	void deletingAUserDeletesOnlyTheirProgress() throws Exception {
 		String first = createUser();
 		String second = createUser();
 		progress.addTodo(first, A);
@@ -135,24 +119,15 @@ class PaperProgressTest {
 
 		jdbc.sql("DELETE FROM \"user\" WHERE \"id\" = :id").param("id", first).update();
 
-		assertThat(progress.getPaperLists(first)).isEqualTo(new PaperProgress.PaperLists(List.of(), List.of()));
-		assertThat(progress.getPaperLists(second)).isEqualTo(new PaperProgress.PaperLists(List.of(), List.of(A)));
+		assertThat(progress.getPaperLists(first)).isEqualTo(new PaperProgress.PaperLists(List.of(), List.of(), List.of()));
+		assertThat(progress.getPaperLists(second)).isEqualTo(new PaperProgress.PaperLists(List.of(), List.of(A), List.of()));
 	}
 
 	@Test
-	void theDatabaseRefusesACompletionDateOnATodoPaper() {
+	void theDatabaseRefusesACompletionDateOnATodoPaper() throws Exception {
 		String user = createUser();
 		assertThatThrownBy(() -> seedProgress(user, A, "TODO", "2024-01-01", "2024-01-02"))
 				.isInstanceOf(DataIntegrityViolationException.class);
-	}
-
-	private static String createUser() {
-		String id = UUID.randomUUID().toString();
-		jdbc.sql("""
-				INSERT INTO "user" ("id", "name", "email")
-				VALUES (:id, 'Student', :email)
-				""").param("id", id).param("email", id + "@example.test").update();
-		return id;
 	}
 
 	private static void seedProgress(String userId, String paperId, String status, String created, String completed) {

@@ -26,7 +26,7 @@ public class PaperCatalogue {
 		};
 
 		return jdbc.sql("""
-				SELECT "id", "year", "season", "component", "variant"
+				SELECT "id", "year", "season", "component", "variant", "max_mark"
 				FROM "paper"
 				WHERE "program" = CAST(:program AS "ExamProgram")
 				ORDER BY "year" DESC, "season" DESC, "component", "variant"
@@ -34,10 +34,11 @@ public class PaperCatalogue {
 				.param("program", databaseProgram)
 				.query((row, index) -> new Paper(
 						row.getString("id"), program, row.getInt("year"), row.getString("season"),
-						row.getInt("component"), row.getInt("variant")))
+						row.getInt("component"), row.getInt("variant"), row.getInt("max_mark")))
 				.list();
 	}
 
-	public record Paper(String id, String program, int year, String season, int component, int variant) {
+	public record Paper(String id, String program, int year, String season, int component, int variant,
+			int maxMark) {
 	}
 }

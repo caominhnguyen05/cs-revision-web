@@ -30,7 +30,7 @@ components:
       enum: [a-level, igcse]
     Paper:
       type: object
-      required: [id, program, year, season, component, variant]
+      required: [id, program, year, season, component, variant, maxMark]
       properties:
         id:
           type: string
@@ -49,3 +49,8 @@ components:
         variant:
           type: integer
           example: 1
+        maxMark:
+          type: integer
+          minimum: 1
+          description: The highest mark a student can get, before any weighting.
+          example: 75

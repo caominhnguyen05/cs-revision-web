@@ -15,7 +15,7 @@ Run these in `frontend/`.
 ## Layout
 
 - `frontend/` the Next.js app. Paths in this guide are relative to it unless they start with `docs/`
-- `backend/` the Spring Boot API (Java 21, Maven, JDBC without an ORM), organized by feature. It owns papers and progress
+- `backend/` the Spring Boot API (Java 21, Maven, JDBC without an ORM), organized by feature. It owns papers, progress and attempts
 - `docs/` architecture, decisions, specs and plans
 
 Inside `frontend/`:
@@ -46,7 +46,7 @@ The target is a feature-based `src/` layout ([ADR 0001](docs/adr/0001-feature-ba
 - Never run migrations or write test data against production
 - Schema changes need a plan for existing data
 - Read and write progress through `lib/progress.ts`, and papers through `lib/paper-catalogue.ts`. Both call the API through `lib/api.ts`
-- New papers go in a new Flyway migration that inserts them into `paper`. Then update the catalogue baselines (see the README)
+- New papers go in a new Flyway migration that inserts them into `paper`, with a verified `max_mark` ([evidence](docs/evidence/paper-max-marks.md)). Then update the catalogue baselines (see the README)
 
 ## Security
 
@@ -56,6 +56,7 @@ The target is a feature-based `src/` layout ([ADR 0001](docs/adr/0001-feature-ba
 - Create API tokens only in server code, with `auth.api.getToken`. Never send one to the browser
 - Never answer a failed API call with an empty list or a second attempt at a change. Let it throw
 - In the API, take the user ID only from the verified token, never from the request
+- In the API, a change to progress or attempts calls `PaperProgress.lock` first, in the same transaction
 - Ask before adding a dependency
 
 ## Git

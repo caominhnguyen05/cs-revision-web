@@ -1,7 +1,7 @@
 package com.csrevision.progress;
 
+import com.csrevision.papers.PaperId;
 import com.csrevision.progress.PaperProgress.PaperLists;
-import java.util.regex.Pattern;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -23,8 +23,6 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/api/v1/me/progress")
 class ProgressController {
 
-	private static final Pattern PAPER_ID = Pattern.compile("[0-9]{4}_[a-z][0-9]{2}_qp_[0-9]{2}");
-
 	private final PaperProgress progress;
 
 	ProgressController(PaperProgress progress) {
@@ -39,35 +37,29 @@ class ProgressController {
 	@PutMapping("/{paperId}/todo")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void addTodo(@AuthenticationPrincipal Jwt token, @PathVariable String paperId) {
-		requirePaperId(paperId);
+		PaperId.require(paperId);
 		save(() -> progress.addTodo(token.getSubject(), paperId));
 	}
 
 	@PutMapping("/{paperId}/completed")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void complete(@AuthenticationPrincipal Jwt token, @PathVariable String paperId) {
-		requirePaperId(paperId);
+		PaperId.require(paperId);
 		save(() -> progress.complete(token.getSubject(), paperId));
 	}
 
 	@DeleteMapping("/{paperId}/todo")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void removeTodo(@AuthenticationPrincipal Jwt token, @PathVariable String paperId) {
-		requirePaperId(paperId);
+		PaperId.require(paperId);
 		progress.removeTodo(token.getSubject(), paperId);
 	}
 
 	@DeleteMapping("/{paperId}/completed")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void removeCompleted(@AuthenticationPrincipal Jwt token, @PathVariable String paperId) {
-		requirePaperId(paperId);
+		PaperId.require(paperId);
 		progress.removeCompleted(token.getSubject(), paperId);
-	}
-
-	private static void requirePaperId(String paperId) {
-		if (!PAPER_ID.matcher(paperId).matches()) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Malformed paper ID");
-		}
 	}
 
 	/** The foreign keys know whether the paper and the user exist. */

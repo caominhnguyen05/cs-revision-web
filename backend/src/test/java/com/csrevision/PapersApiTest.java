@@ -22,7 +22,7 @@ class PapersApiTest extends ApiTest {
 			.thenComparing(Paper::variant);
 
 	@ParameterizedTest
-	@CsvSource({ "a-level,9618,108", "igcse,0478,102" })
+	@CsvSource({ "a-level,9618,106", "igcse,0478,102" })
 	void listsEveryPaperOfTheProgramNewestFirst(String program, String subject, int count) throws Exception {
 		var papers = papers(program);
 
@@ -38,7 +38,7 @@ class PapersApiTest extends ApiTest {
 	void describesAPaper() throws Exception {
 		assertThat(send("GET", "/api/v1/papers?program=igcse", null).body())
 				.contains("{\"id\":\"0478_s24_qp_11\",\"program\":\"igcse\",\"year\":2024,"
-						+ "\"season\":\"MAY_JUNE\",\"component\":1,\"variant\":1}");
+						+ "\"season\":\"MAY_JUNE\",\"component\":1,\"variant\":1,\"maxMark\":75}");
 	}
 
 	@ParameterizedTest

@@ -12,17 +12,23 @@ paths:
         '200':
           description: >-
             To-do papers in the order they were added. Completed papers by
-            completion date, with unknown dates first.
+            completion date, with unknown dates first. A paper that the user did
+            not mark, but has attempts at (attempts.yml), is completed on the day
+            the first of them was saved.
           content:
             application/json:
               schema:
                 type: object
-                required: [todo, completed]
+                required: [todo, completed, attempted]
                 properties:
                   todo:
                     $ref: '#/components/schemas/PaperIds'
                   completed:
                     $ref: '#/components/schemas/PaperIds'
+                  attempted:
+                    description: The completed papers that have attempts.
+                    allOf:
+                      - $ref: '#/components/schemas/PaperIds'
         '401':
           $ref: '#/components/responses/Unauthorized'
   /api/v1/me/progress/{paperId}/todo:
@@ -73,6 +79,8 @@ paths:
           $ref: '#/components/responses/Malformed'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '409':
+          description: The paper has attempts, so it stays completed. Nothing changed.
 components:
   securitySchemes:
     token:
