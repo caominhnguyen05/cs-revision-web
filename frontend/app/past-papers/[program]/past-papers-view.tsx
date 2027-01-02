@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { LineChart, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import Link from "next/link";
+import { LineChart, PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
 import { SeriesSidebar } from "@/components/series-sidebar";
 import { ThresholdViewer } from "@/components/threshold-viewer";
 import { Badge } from "@/components/ui/badge";
@@ -10,6 +11,7 @@ import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { Program, Series } from "@/lib/paper-utils";
+import { paperSearchHref } from "@/lib/paper-search-params";
 import { cn } from "@/lib/utils";
 import { PaperCard, type PaperItem } from "./paper-card";
 
@@ -106,6 +108,12 @@ export default function PastPapersView({
                 {activeSeries.displayName}
               </Badge>
             </h1>
+            <Button asChild variant="outline" size="sm" className="ml-auto">
+              <Link href={paperSearchHref({ program })} prefetch={false}>
+                <Search aria-hidden="true" />
+                <span className="sr-only sm:not-sr-only">Search past papers</span>
+              </Link>
+            </Button>
           </header>
 
           {/* Paper List */}

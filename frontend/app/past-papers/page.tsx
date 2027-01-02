@@ -1,3 +1,7 @@
+import Link from "next/link";
+import { Search } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { searchPath } from "@/lib/paper-search-params";
 import ProgramCard from "./program-card";
 
 export default function ChooseProgramPage() {
@@ -11,6 +15,9 @@ export default function ChooseProgramPage() {
           Choose between Cambridge A-Level or IGCSE to find relevant past
           papers.
         </p>
+        <Button asChild variant="outline" className="mt-4">
+          <Link href={searchPath} prefetch={false}><Search aria-hidden="true" /> Search past papers</Link>
+        </Button>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-2xl mx-auto">

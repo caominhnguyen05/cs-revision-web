@@ -67,6 +67,16 @@ test("past papers recover after the API was unavailable", async ({ page }) => {
   await expect(paper11(page)).toBeVisible();
 });
 
+test("paper search retries without losing its query", async ({ page }) => {
+  failure = { path: "/api/v1/papers/search", how: "refuse" };
+  await page.goto("/past-papers/search?q=0478_s24_qp_11");
+  await expect(page.getByRole("heading", { name: "Paper search is temporarily unavailable" })).toBeVisible();
+  failure = null;
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page).toHaveURL(/\?q=0478_s24_qp_11$/);
+  await expect(page.getByRole("heading", { name: "1 result" })).toBeVisible();
+});
+
 test("progress that cannot be read is an error, not an empty list", async ({
   page,
 }) => {
