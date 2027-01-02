@@ -5,7 +5,7 @@ info:
   description: >-
     A teacher's classrooms and their students. A classroom that the user neither
     teaches nor is a student of answers 404, as if it did not exist. A request
-    with unknown fields is refused.
+    with unknown fields is refused. Students join with a code or a link.
 security:
   - token: []
 paths:
@@ -129,6 +129,146 @@ paths:
           $ref: '#/components/responses/TeachersOnly'
         '404':
           $ref: '#/components/responses/UnknownClassroom'
+  /api/v1/classrooms/{id}/students/{studentId}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+      - name: studentId
+        in: path
+        required: true
+        schema:
+          type: string
+    delete:
+      summary: Remove a student, or leave
+      description: >-
+        The teacher may remove any student. A student may only name their own ID.
+      responses:
+        '204':
+          description: The student is no longer in the classroom.
+        '400':
+          $ref: '#/components/responses/Malformed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/TeachersOnly'
+        '404':
+          description: >-
+            No classroom has this ID, the user neither teaches it nor is a student
+            of it, or the named user is not a student of it. Repeating a removal
+            answers this.
+  /api/v1/invitations/{token}:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        description: From an invitation link.
+        schema:
+          type: string
+    get:
+      summary: The classroom that a link invites to
+      description: Any signed-in account may look, whatever its role.
+      responses:
+        '200':
+          description: The invitation.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [classroomName, teacherName, classroomId]
+                properties:
+                  classroomName:
+                    type: string
+                  teacherName:
+                    type: string
+                  classroomId:
+                    type: string
+                    format: uuid
+                    nullable: true
+                    description: Null unless the user teaches the classroom or is a student of it.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: No classroom has this token, or it has been replaced.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [reason]
+                properties:
+                  reason:
+                    type: string
+                    enum: [UNKNOWN_INVITATION]
+  /api/v1/me/classrooms:
+    post:
+      summary: Join a classroom
+      description: >-
+        Only students, with at most 50 in each classroom. Send the code or the
+        token, not both. Joining again changes nothing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              maxProperties: 1
+              properties:
+                code:
+                  type: string
+                  pattern: '^[A-HJKMNP-Z2-9]{8}$'
+                  description: In capitals and without a hyphen.
+                token:
+                  type: string
+                  pattern: '^[A-Za-z0-9_-]{22}$'
+      responses:
+        '200':
+          description: The user is a student of the classroom.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [classroomId]
+                properties:
+                  classroomId:
+                    type: string
+                    format: uuid
+        '400':
+          $ref: '#/components/responses/Malformed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: The user is not a student. Nothing changed.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [reason]
+                properties:
+                  reason:
+                    type: string
+                    enum: [STUDENTS_ONLY]
+        '404':
+          description: No classroom has this code or token, or it has been replaced.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [reason]
+                properties:
+                  reason:
+                    type: string
+                    enum: [UNKNOWN_CODE, UNKNOWN_INVITATION]
+        '409':
+          description: The classroom has 50 students. Nothing changed.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [reason]
+                properties:
+                  reason:
+                    type: string
+                    enum: [CLASSROOM_FULL]
 components:
   securitySchemes:
     token:
