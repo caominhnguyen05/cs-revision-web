@@ -20,13 +20,14 @@ export const callApi = async (path: string, init: RequestInit = {}) => {
   const origin = process.env.SPRING_API_URL;
   if (!origin) throw new Error("SPRING_API_URL is not set");
 
-  const response = await fetch(new URL(path, origin), {
+  const url = new URL(path, origin);
+  const response = await fetch(url, {
     ...init,
     redirect: "error", // a token must not follow a redirect to another server
     signal: AbortSignal.timeout(TIMEOUT),
   });
   if (!response.ok) {
-    throw new ApiError(response.status, `${init.method ?? "GET"} ${path}`);
+    throw new ApiError(response.status, `${init.method ?? "GET"} ${url.pathname}`);
   }
   return response;
 };
