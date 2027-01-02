@@ -12,7 +12,7 @@ paths:
       summary: The user's role
       responses:
         '200':
-          description: The role is null until the user has chosen.
+          description: The role is null until the user has chosen, and for an account that no longer exists.
           content:
             application/json:
               schema:
@@ -44,7 +44,7 @@ paths:
         '400':
           description: The body does not have the right form.
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          description: The token is missing or invalid, or the account no longer exists.
         '409':
           description: The user chose the other role before. Nothing changed.
           content:
@@ -76,4 +76,4 @@ components:
           $ref: '#/components/schemas/Role'
   responses:
     Unauthorized:
-      description: The token is missing or invalid, or the account no longer exists.
+      description: The token is missing or invalid.

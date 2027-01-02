@@ -113,6 +113,8 @@ class JoiningApiTest extends ApiTest {
 		for (String user : new String[] { teacher, createTeacher(), createUser() }) {
 			assertRefused(send("POST", JOINED, user, code(invitation)), 403, "STUDENTS_ONLY");
 			assertRefused(send("POST", JOINED, user, token(invitation)), 403, "STUDENTS_ONLY");
+			// The role is checked before the code, so a teacher cannot test which codes exist.
+			assertRefused(send("POST", JOINED, user, "{\"code\":\"AAAAAAAA\"}"), 403, "STUDENTS_ONLY");
 		}
 
 		assertThat(json(send("GET", path(id), teacher)).get("students").toString()).isEqualTo("[]");
@@ -234,6 +236,11 @@ class JoiningApiTest extends ApiTest {
 			assertThat(send("DELETE", student(id, user), teacher).statusCode()).isEqualTo(404);
 		}
 		assertThat(json(send("GET", path(id), teacher)).get("students").toString()).isEqualTo("[]");
+
+		for (String user : new String[] { leaver, removed }) {
+			assertThat(send("POST", JOINED, user, code(invitation)).statusCode()).isEqualTo(200);
+			assertThat(send("GET", path(id), user).statusCode()).isEqualTo(200);
+		}
 	}
 
 	@Test

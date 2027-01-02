@@ -6,6 +6,9 @@ import java.net.http.HttpResponse;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -89,6 +92,60 @@ class ClassroomsApiTest extends ApiTest {
 					DROP FUNCTION clash();
 					DROP SEQUENCE "clashes"
 					""");
+		}
+	}
+
+	/** A row that is kept stays the same row, so that other tables can point to it. */
+	@Test
+	void editingKeepsTheRowsOfKeptSubjects() throws Exception {
+		String teacher = createTeacher();
+		UUID id = UUID.randomUUID();
+		send("PUT", path(id), teacher, body("Year 11", "CS_IGCSE", "CS_A_LEVEL"));
+		String before = subjectVersion(id, "CS_IGCSE");
+
+		var response = send("PATCH", path(id), teacher, body("Year 11", "CS_IGCSE", "MATHS_A_LEVEL"));
+
+		assertThat(response.statusCode()).isEqualTo(200);
+		assertThat(subjectVersion(id, "CS_IGCSE")).isEqualTo(before);
+		assertThat(TestDatabase.queryText(URL, """
+				SELECT string_agg("subject", ',' ORDER BY "subject") FROM "classroom_subject" WHERE "classroom_id" = '%s'
+				""".formatted(id))).isEqualTo("CS_IGCSE,MATHS_A_LEVEL");
+	}
+
+	@Test
+	void aNameHasAtMostTwoHundredCharacters() throws Exception {
+		String teacher = createTeacher();
+		UUID id = UUID.randomUUID();
+
+		var longest = send("PUT", path(id), teacher, body("a".repeat(200), "CS_IGCSE"));
+		var tooLong = send("PUT", path(UUID.randomUUID()), teacher, body("a".repeat(201), "CS_IGCSE"));
+
+		assertThat(longest.statusCode()).isEqualTo(201);
+		assertThat(json(longest).get("name").asString()).isEqualTo("a".repeat(200));
+		assertThat(tooLong.statusCode()).isEqualTo(400);
+		assertThat(send("PATCH", path(id), teacher, body("b".repeat(201), "CS_IGCSE")).statusCode()).isEqualTo(400);
+		assertThat(json(send("GET", CLASSROOMS, teacher)).size()).isEqualTo(1);
+	}
+
+	@Test
+	void twoTeachersCannotTakeTheSameIdAtOnce() throws Exception {
+		String first = createTeacher();
+		String second = createTeacher();
+		for (int round = 0; round < ROUNDS; round++) {
+			UUID id = UUID.randomUUID();
+			var refusals = new ConcurrentLinkedQueue<String>();
+			Function<String, Callable<Integer>> creation = teacher -> () -> {
+				var response = send("PUT", path(id), teacher, YEAR_11);
+				if (response.statusCode() == 409) {
+					refusals.add(response.body());
+				}
+				return response.statusCode();
+			};
+
+			var statuses = atOnce(creation.apply(first), creation.apply(second));
+
+			assertThat(statuses).containsExactlyInAnyOrder(201, 409);
+			assertThat(refusals).containsExactly("{\"reason\":\"ID_TAKEN\"}");
 		}
 	}
 
@@ -283,6 +340,13 @@ class ClassroomsApiTest extends ApiTest {
 		UUID id = UUID.randomUUID();
 		assertThat(send("PUT", path(id), teacher, body(name, "CS_IGCSE")).statusCode()).isEqualTo(201);
 		return id;
+	}
+
+	/** Changes when the row is written again. */
+	private static String subjectVersion(UUID classroom, String subject) throws SQLException {
+		return TestDatabase.queryText(URL, """
+				SELECT xmin::text FROM "classroom_subject" WHERE "classroom_id" = '%s' AND "subject" = '%s'
+				""".formatted(classroom, subject));
 	}
 
 	private static void join(UUID classroom, String student) throws SQLException {

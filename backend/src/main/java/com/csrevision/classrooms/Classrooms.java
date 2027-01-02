@@ -139,8 +139,10 @@ public class Classrooms {
 				.param("name", name)
 				.param("id", id)
 				.update();
-		jdbc.sql("DELETE FROM \"classroom_subject\" WHERE \"classroom_id\" = :id")
+		// A kept subject keeps its row, which other tables may point to.
+		jdbc.sql("DELETE FROM \"classroom_subject\" WHERE \"classroom_id\" = :id AND \"subject\" NOT IN (:subjects)")
 				.param("id", id)
+				.param("subjects", subjects.stream().map(Subject::name).toList())
 				.update();
 		addSubjects(id, subjects);
 		return get(userId, id);
@@ -199,9 +201,13 @@ public class Classrooms {
 		return new Saved(get(userId, existing.id()), false);
 	}
 
+	/** Skips the ones that the classroom already has. */
 	private void addSubjects(UUID id, Set<Subject> subjects) {
 		for (Subject subject : subjects) {
-			jdbc.sql("INSERT INTO \"classroom_subject\" (\"classroom_id\", \"subject\") VALUES (:id, :subject)")
+			jdbc.sql("""
+					INSERT INTO "classroom_subject" ("classroom_id", "subject") VALUES (:id, :subject)
+					ON CONFLICT DO NOTHING
+					""")
 					.param("id", id)
 					.param("subject", subject.name())
 					.update();
