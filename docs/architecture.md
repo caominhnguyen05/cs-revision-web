@@ -3,7 +3,7 @@
 ## Overview
 
 - **The site:** a Next.js application on Vercel, in `frontend/`. Vercel uses that folder as its root directory. Paths in this document are relative to it.
-- **The API:** a Spring Boot application in `backend/`, on Render ([ADR 0003](adr/0003-render-for-the-backend.md)). It owns papers, progress and attempts ([contracts](../backend/openapi/)).
+- **The API:** a Spring Boot application in `backend/`, on Render ([ADR 0003](adr/0003-render-for-the-backend.md)). It owns papers, progress, attempts, roles and classrooms ([contracts](../backend/openapi/)).
 - **The database:** PostgreSQL on Neon, used by both.
 
 ```mermaid

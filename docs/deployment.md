@@ -6,7 +6,7 @@
 | API (`backend/`) | Render, from [render.yaml](../render.yaml) | `backend/` changes on `main` and its checks pass |
 | Database | Neon | Someone runs a [migration](database-migrations.md) |
 
-Migrate first, then deploy the API, then the site.
+Migrate first, then run [api-role.sql](../backend/database/api-role.sql) if it changed, then merge the API (merging deploys it), then the site.
 
 ## Set up the API
 
