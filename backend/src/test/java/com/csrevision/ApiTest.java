@@ -8,6 +8,8 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse;
 import java.net.http.HttpResponse.BodyHandlers;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.sql.SQLException;
 import java.util.UUID;
 import org.flywaydb.core.Flyway;
@@ -18,23 +20,30 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
 /**
- * Calls the API over HTTP, with signed tokens. All subclasses share one migrated
- * database, which is deleted when the tests end.
+ * Calls the API over HTTP, with signed tokens. The API has the same database
+ * permissions as in production. All subclasses share one migrated database, which
+ * is deleted with its role when the tests end.
  */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 abstract class ApiTest {
 
 	protected static final String URL;
+	protected static final String ROLE;
+	protected static final String ROLE_PASSWORD = "test";
 	private static final TokenIssuer ISSUER;
 	private static final ECKey KEY;
 
 	static {
-		String database = "api_test_" + UUID.randomUUID().toString().replace("-", "");
+		String suffix = UUID.randomUUID().toString().replace("-", "");
+		String database = "api_test_" + suffix;
+		ROLE = "api_role_" + suffix;
 		URL = TestDatabase.urlOf(database);
 		try {
 			TestDatabase.execute(TestDatabase.URL, "CREATE DATABASE " + database);
 			Runtime.getRuntime().addShutdownHook(new Thread(() -> drop(database)));
 			Flyway.configure().dataSource(URL, TestDatabase.USERNAME, TestDatabase.PASSWORD).load().migrate();
+			TestDatabase.execute(URL, "CREATE ROLE %s LOGIN PASSWORD '%s'".formatted(ROLE, ROLE_PASSWORD));
+			TestDatabase.execute(URL, Files.readString(Path.of("database/api-role.sql")).replace("cs_revision_api", ROLE));
 			ISSUER = new TokenIssuer();
 			KEY = TokenIssuer.newKey("key-1");
 			ISSUER.publish(KEY);
@@ -49,8 +58,8 @@ abstract class ApiTest {
 	@DynamicPropertySource
 	static void configure(DynamicPropertyRegistry registry) {
 		registry.add("spring.datasource.url", () -> URL);
-		registry.add("spring.datasource.username", () -> TestDatabase.USERNAME);
-		registry.add("spring.datasource.password", () -> TestDatabase.PASSWORD);
+		registry.add("spring.datasource.username", () -> ROLE);
+		registry.add("spring.datasource.password", () -> ROLE_PASSWORD);
 		registry.add("AUTH_URL", ISSUER::url);
 	}
 
@@ -70,6 +79,7 @@ abstract class ApiTest {
 	private static void drop(String database) {
 		try {
 			TestDatabase.execute(TestDatabase.URL, "DROP DATABASE IF EXISTS " + database + " WITH (FORCE)");
+			TestDatabase.execute(TestDatabase.URL, "DROP ROLE IF EXISTS " + ROLE);
 		} catch (SQLException e) {
 			System.err.println("Could not delete " + database + ": " + e.getMessage());
 		}
