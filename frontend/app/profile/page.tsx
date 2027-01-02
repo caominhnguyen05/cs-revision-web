@@ -1,6 +1,7 @@
 import { getSession } from "@/lib/session";
 import DashboardClientPage from "./profile-dashboard";
 import { redirect } from "next/navigation";
+import { getTrends } from "@/lib/attempts";
 import { getPaperLists } from "@/lib/progress";
 
 export default async function DashboardPage() {
@@ -10,7 +11,10 @@ export default async function DashboardPage() {
     redirect("/auth");
   }
 
-  const paperLists = await getPaperLists();
+  const [paperLists, trends] = await Promise.all([
+    getPaperLists(),
+    getTrends(),
+  ]);
 
   // Pass only what the page shows: the full session includes the session token.
   const { name, email, image } = session.user;
@@ -18,7 +22,8 @@ export default async function DashboardPage() {
   return (
     <DashboardClientPage
       user={{ name, email, image }}
-      initialPaperLists={paperLists}
+      paperLists={paperLists}
+      trends={trends}
     />
   );
 }

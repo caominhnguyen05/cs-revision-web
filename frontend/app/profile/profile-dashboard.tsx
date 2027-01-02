@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -22,29 +22,30 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 
-import { getPastPaperLists } from "@/lib/actions/paper-actions";
+import type { Trend } from "@/lib/attempt-utils";
 import CompletedPastPapersTab from "./completed-papers-tab";
+import ProgressTab from "./progress-tab";
 import TodoPastPapersTab from "./todo-papers-tab";
 
 type PaperLists = {
   todo: string[];
   completed: string[];
+  attempted: string[];
 };
 
 export default function DashboardClientPage({
   user,
-  initialPaperLists,
+  paperLists,
+  trends,
 }: {
   user: ProfileUser;
-  initialPaperLists: PaperLists;
+  paperLists: PaperLists;
+  trends: Trend[];
 }) {
-  const [activeTab, setActiveTab] = useState("profile");
-  const [paperLists, setPaperLists] = useState(initialPaperLists);
-
-  const refreshLists = async () => {
-    const lists = await getPastPaperLists();
-    setPaperLists(lists);
-  };
+  // In the URL, so that going back from an attempts page returns to the same tab.
+  const activeTab = useSearchParams().get("tab") ?? "profile";
+  const setActiveTab = (tab: string) =>
+    window.history.replaceState(null, "", `/profile?tab=${tab}`);
 
   const renderContent = () => {
     switch (activeTab) {
@@ -52,18 +53,17 @@ export default function DashboardClientPage({
         return <ProfileTab user={user} />;
       case "todo":
         return (
-          <TodoPastPapersTab
-            papers={paperLists.todo}
-            refreshLists={refreshLists}
-          />
+          <TodoPastPapersTab papers={paperLists.todo} />
         );
       case "completed":
         return (
           <CompletedPastPapersTab
             papers={paperLists.completed}
-            refreshLists={refreshLists}
+            attempted={paperLists.attempted}
           />
         );
+      case "progress":
+        return <ProgressTab trends={trends} />;
       default:
         return <ProfileTab user={user} />;
     }
@@ -77,6 +77,8 @@ export default function DashboardClientPage({
         return "Todo Past Papers";
       case "completed":
         return "Completed Papers";
+      case "progress":
+        return "Progress";
       default:
         return "My Profile";
     }

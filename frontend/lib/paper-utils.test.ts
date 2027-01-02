@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildPaperUrl,
   buildThresholdUrl,
+  describePaper,
   getAvailableSeries,
   getPapersForSeries,
   getQuestionPaperUrl,
@@ -70,6 +71,15 @@ describe("paperFiles", () => {
       qp: "0478_s24_qp_11.pdf",
       ms: "0478_s24_ms_11.pdf",
     });
+  });
+});
+
+describe("describePaper", () => {
+  it.each([
+    ["9618_w23_qp_41", "a-level", "41", "2023 Oct/Nov"],
+    ["0478_s24_qp_11", "igcse", "11", "2024 May/June"],
+  ])("describes %s", (id, program, number, series) => {
+    expect(describePaper(id)).toEqual({ program, number, series });
   });
 });
 

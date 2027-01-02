@@ -1,4 +1,4 @@
-import { User, ListTodo, CheckSquare } from "lucide-react";
+import { User, ListTodo, CheckSquare, TrendingUp } from "lucide-react";
 
 export const navigationData = {
   navMain: [
@@ -21,6 +21,12 @@ export const navigationData = {
           title: "Completed Papers",
           id: "completed",
           icon: CheckSquare,
+          isActive: false,
+        },
+        {
+          title: "Progress",
+          id: "progress",
+          icon: TrendingUp,
           isActive: false,
         },
       ],

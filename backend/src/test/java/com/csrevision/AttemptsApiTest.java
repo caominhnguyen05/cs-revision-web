@@ -1,6 +1,7 @@
 package com.csrevision;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
 import java.net.http.HttpResponse;
@@ -225,6 +226,24 @@ class AttemptsApiTest extends ApiTest {
 		assertThat(history(owner, A).toString()).isEqualTo(before);
 	}
 
+	/** The ID and the first values of an attempt tell another student nothing. */
+	@Test
+	void replayingAnEditedSaveFromAnotherAccountIsANewAttempt() throws Exception {
+		String owner = createUser();
+		String other = createUser();
+		UUID id = UUID.randomUUID();
+		save(owner, id, A, 60, "2024-05-01");
+		edit(owner, id, 61, "2024-05-02");
+		String before = history(owner, A).toString();
+
+		assertThat(save(owner, id, A, 60, "2024-05-01").statusCode()).isEqualTo(409);
+		assertThat(save(other, id, A, 60, "2024-05-01").statusCode()).isEqualTo(201);
+		assertThat(save(other, id, A, 60, "2024-05-01").statusCode()).isEqualTo(200);
+
+		assertThat(history(owner, A).toString()).isEqualTo(before);
+		assertThat(history(other, A).at("/latest/marks").asInt()).isEqualTo(60);
+	}
+
 	@ParameterizedTest
 	@CsvSource({ "GET,?paperId=0478_s24_qp_11", "GET,/trends", "PUT,/00000000-0000-0000-0000-000000000001",
 			"PATCH,/00000000-0000-0000-0000-000000000001", "DELETE,/00000000-0000-0000-0000-000000000001" })
@@ -302,6 +321,20 @@ class AttemptsApiTest extends ApiTest {
 		assertThat(count("attempt", "user_id", user)).isEqualTo("0");
 		// A token can outlive its account by a few minutes.
 		assertThat(save(user, UUID.randomUUID(), A, 60, "2024-05-01").statusCode()).isEqualTo(401);
+	}
+
+	@Test
+	void aPaperWithAttemptsCannotBeDeleted() throws Exception {
+		String user = createUser();
+		// No other test uses this paper, so only the attempt protects it.
+		String paper = "9618_s25_qp_12";
+		save(user, UUID.randomUUID(), paper, 60, "2024-05-01");
+
+		assertThatThrownBy(() -> TestDatabase.execute(URL, "DELETE FROM \"paper\" WHERE \"id\" = '" + paper + "'"))
+				.isInstanceOf(SQLException.class)
+				.hasMessageContaining("attempt_paper_id_fkey");
+
+		assertThat(history(user, paper).get("items")).hasSize(1);
 	}
 
 	@Test

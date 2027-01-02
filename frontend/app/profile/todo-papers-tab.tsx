@@ -4,24 +4,27 @@ import { completePaper } from "@/lib/actions/paper-actions";
 import { getQuestionPaperUrl } from "@/lib/paper-utils";
 import { CheckSquare, FileText, ListTodo, Plus } from "lucide-react";
 import Link from "next/link";
+import { useTransition } from "react";
 import { toast } from "sonner";
+import AttemptsLink from "@/components/attempts-link";
 
 export default function TodoPastPapersTab({
   papers,
-  refreshLists,
 }: {
   papers: string[];
-  refreshLists: () => void;
 }) {
-  const handleCompletePaper = async (paperId: string) => {
-    try {
-      await completePaper(paperId);
-      await refreshLists();
-      toast.success(`Completed paper: ${paperId}`);
-    } catch (error) {
-      toast.error("Failed to mark paper as complete.");
-    }
-  };
+  const [isPending, startTransition] = useTransition();
+
+  // The action revalidates this page, so the new list arrives as props.
+  const handleCompletePaper = (paperId: string) =>
+    startTransition(async () => {
+      try {
+        await completePaper(paperId);
+        toast.success(`Completed paper: ${paperId}`);
+      } catch {
+        toast.error("Failed to mark paper as complete.");
+      }
+    });
 
   return (
     <div className="grid gap-6">
@@ -47,7 +50,7 @@ export default function TodoPastPapersTab({
         {papers.length > 0 ? (
           papers.map((paperId) => (
             <Card key={paperId} className="py-0.2">
-              <CardContent className="p-4 flex items-center justify-between">
+              <CardContent className="p-4 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                   <ListTodo className="h-5 w-5 text-muted-foreground" />
                   <a
@@ -59,7 +62,7 @@ export default function TodoPastPapersTab({
                     {paperId}
                   </a>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <Button asChild variant="outline" size="sm">
                     <a
                       href={getQuestionPaperUrl(paperId) ?? undefined}
@@ -71,9 +74,12 @@ export default function TodoPastPapersTab({
                     </a>
                   </Button>
 
+                  <AttemptsLink paperId={paperId} />
+
                   <Button
                     size="sm"
                     className="cursor-pointer"
+                    disabled={isPending}
                     onClick={() => handleCompletePaper(paperId)}
                   >
                     <CheckSquare className="mr-2 h-4 w-4" />

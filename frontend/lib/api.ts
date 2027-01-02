@@ -5,6 +5,13 @@ import { auth } from "./auth";
 
 const TIMEOUT = 10_000; // milliseconds
 
+/** The API answered, but refused. Without an answer, fetch throws its own error. */
+export class ApiError extends Error {
+  constructor(readonly status: number, request: string) {
+    super(`API answered ${status} to ${request}`);
+  }
+}
+
 /**
  * Calls the Spring Boot API. Throws if it fails, so that an outage is never
  * shown as an empty list or a saved change.
@@ -19,8 +26,7 @@ export const callApi = async (path: string, init: RequestInit = {}) => {
     signal: AbortSignal.timeout(TIMEOUT),
   });
   if (!response.ok) {
-    const method = init.method ?? "GET";
-    throw new Error(`API answered ${response.status} to ${method} ${path}`);
+    throw new ApiError(response.status, `${init.method ?? "GET"} ${path}`);
   }
   return response;
 };
@@ -29,11 +35,19 @@ export const callApi = async (path: string, init: RequestInit = {}) => {
  * Calls the API for the signed-in user. Creating the token checks the session,
  * so this throws if there is none.
  */
-export const callApiAsUser = async (path: string, method = "GET") => {
+export const callApiAsUser = async (
+  path: string,
+  method = "GET",
+  body?: object
+) => {
   const { token } = await auth.api.getToken({ headers: await headers() });
   return callApi(path, {
     method,
     cache: "no-store",
-    headers: { Authorization: `Bearer ${token}` },
+    headers: {
+      Authorization: `Bearer ${token}`,
+      ...(body && { "Content-Type": "application/json" }),
+    },
+    body: body && JSON.stringify(body),
   });
 };
