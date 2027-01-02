@@ -1,0 +1,267 @@
+openapi: 3.0.3
+info:
+  title: CS Revision Hub classrooms
+  version: 1.0.0
+  description: >-
+    A teacher's classrooms and their students. A classroom that the user neither
+    teaches nor is a student of answers 404, as if it did not exist. A request
+    with unknown fields is refused.
+security:
+  - token: []
+paths:
+  /api/v1/classrooms:
+    get:
+      summary: The classrooms that the user teaches or is a student of
+      responses:
+        '200':
+          description: By name.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ClassroomSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/classrooms/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      summary: One classroom
+      responses:
+        '200':
+          $ref: '#/components/responses/Classroom'
+        '400':
+          $ref: '#/components/responses/Malformed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/UnknownClassroom'
+    put:
+      summary: Create a classroom
+      description: >-
+        Only teachers, with at most 50 classrooms each. The browser chooses the
+        ID, so repeating the request is safe.
+      requestBody:
+        $ref: '#/components/requestBodies/Details'
+      responses:
+        '201':
+          $ref: '#/components/responses/Classroom'
+        '200':
+          description: The same classroom was created before. Nothing changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Classroom'
+        '400':
+          $ref: '#/components/responses/Malformed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/TeachersOnly'
+        '409':
+          description: >-
+            ID_TAKEN if the ID belongs to another classroom, or to this one with
+            other values. TOO_MANY_CLASSROOMS if the teacher has 50. Nothing
+            changed.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [reason]
+                properties:
+                  reason:
+                    type: string
+                    enum: [ID_TAKEN, TOO_MANY_CLASSROOMS]
+    patch:
+      summary: Change the name and subjects
+      requestBody:
+        $ref: '#/components/requestBodies/Details'
+      responses:
+        '200':
+          $ref: '#/components/responses/Classroom'
+        '400':
+          $ref: '#/components/responses/Malformed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/TeachersOnly'
+        '404':
+          $ref: '#/components/responses/UnknownClassroom'
+    delete:
+      summary: Delete a classroom that has no students
+      responses:
+        '204':
+          description: Deleted.
+        '400':
+          $ref: '#/components/responses/Malformed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/TeachersOnly'
+        '404':
+          $ref: '#/components/responses/UnknownClassroom'
+        '409':
+          description: The classroom has students. Nothing changed.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [reason]
+                properties:
+                  reason:
+                    type: string
+                    enum: [CLASSROOM_NOT_EMPTY]
+  /api/v1/classrooms/{id}/invitation:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      summary: Replace the join code and link token
+      description: The old ones stop working.
+      responses:
+        '200':
+          $ref: '#/components/responses/Classroom'
+        '400':
+          $ref: '#/components/responses/Malformed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/TeachersOnly'
+        '404':
+          $ref: '#/components/responses/UnknownClassroom'
+components:
+  securitySchemes:
+    token:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Created by the Next.js server (docs/adr/0005). Its subject is the user ID.
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      description: Chosen by the browser, once for each new classroom.
+      schema:
+        type: string
+        format: uuid
+  requestBodies:
+    Details:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [name, subjects]
+            properties:
+              name:
+                type: string
+                maxLength: 200
+                description: >-
+                  Spaces at both ends are removed, and something must remain. No
+                  NUL characters.
+                example: Year 11
+              subjects:
+                type: array
+                minItems: 1
+                description: A subject that is sent twice counts once.
+                items:
+                  $ref: '#/components/schemas/Subject'
+  schemas:
+    Subject:
+      type: string
+      enum: [CS_IGCSE, CS_A_LEVEL, MATHS_A_LEVEL]
+    Classroom:
+      type: object
+      required: [id, name, subjects, role, teacherName, students, invitation]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        subjects:
+          type: array
+          items:
+            $ref: '#/components/schemas/Subject'
+        role:
+          type: string
+          enum: [TEACHER, STUDENT]
+          description: Whether the user teaches this classroom or is a student of it.
+        teacherName:
+          type: string
+        students:
+          type: array
+          description: By name.
+          items:
+            type: object
+            required: [id, name]
+            properties:
+              id:
+                type: string
+              name:
+                type: string
+        invitation:
+          description: Null for students.
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/Invitation'
+    Invitation:
+      type: object
+      required: [code, token]
+      properties:
+        code:
+          type: string
+          pattern: '^[A-HJKMNP-Z2-9]{8}$'
+          description: For typing. The API stores and sends it without a hyphen.
+        token:
+          type: string
+          pattern: '^[A-Za-z0-9_-]{22}$'
+          description: For a link.
+    ClassroomSummary:
+      type: object
+      required: [id, name, subjects, teacherName, studentCount]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        subjects:
+          type: array
+          items:
+            $ref: '#/components/schemas/Subject'
+        teacherName:
+          type: string
+        studentCount:
+          type: integer
+          minimum: 0
+  responses:
+    Classroom:
+      description: The classroom.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Classroom'
+    Malformed:
+      description: An ID or body does not have the right form.
+    Unauthorized:
+      description: The token is missing or invalid.
+    TeachersOnly:
+      description: >-
+        The user is a student of this classroom or, when creating, is not a
+        teacher. Nothing changed.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [reason]
+            properties:
+              reason:
+                type: string
+                enum: [TEACHERS_ONLY]
+    UnknownClassroom:
+      description: >-
+        No classroom has this ID, or the user neither teaches it nor is a student
+        of it.

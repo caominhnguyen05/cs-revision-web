@@ -117,7 +117,7 @@ class MigrationTest {
 
 		assertThat(result.migrations).extracting(migration -> migration.version)
 				.doesNotContain("1")
-				.contains("3", "4", "5", "9999");
+				.contains("3", "4", "5", "6", "9999");
 		assertThat(TestDatabase.queryText(url, USER_DATA)).isEqualTo(before);
 		assertThat(TestDatabase.queryText(url, "SELECT count(*) FROM \"_prisma_migrations\"")).isEqualTo("5");
 		flyway("filesystem:" + next).validate();

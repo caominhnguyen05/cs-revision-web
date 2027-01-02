@@ -14,7 +14,7 @@ Do this once. The owner of the accounts runs it. Keep the password in a password
 
 ### 1. Create the database role
 
-The API uses its own role, which can only read papers and change progress and attempts. In the Neon SQL Editor, choose the production branch and database, and run this with a long random password:
+The API uses its own role, which can only read papers and the IDs and names of accounts, change progress, attempts and classrooms, and save a role once. In the Neon SQL Editor, choose the production branch and database, and run this with a long random password:
 
 ```sql
 CREATE ROLE cs_revision_api LOGIN PASSWORD 'PASSWORD';
